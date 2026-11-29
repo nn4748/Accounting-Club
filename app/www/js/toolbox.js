@@ -132,7 +132,7 @@
         { id: "ta", label: "إجمالي الأصول", suffix: "ريال", value: "1000000" },
         { id: "tl", label: "إجمالي الخصوم", suffix: "ريال", value: "450000" },
         { id: "rev", label: "صافي المبيعات", suffix: "ريال", value: "800000" },
-        { id: "ni", label: "صافي الربح", suffix: "ريال", value: "90000" },
+        { id: "ni", label: "صافي الربح (أو الخسارة بالسالب)", suffix: "ريال", value: "90000", neg: true },
       ],
       compute(v) {
         const ca = num(v.ca), inv = num(v.inv), cl = num(v.cl), ta = num(v.ta), tl = num(v.tl), rev = num(v.rev), ni = num(v.ni), eq = ta - tl;
@@ -176,14 +176,19 @@
       <form class="card form calc" id="calcForm" novalidate>
         ${c.fields.map((f) => f.type === "seg" ? `
           <div class="field"><span>${esc(f.label)}</span><div class="mini-seg" data-f="${f.id}">${f.options.map(([k, l]) => `<button type="button" data-v="${k}" class="${val(f) === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div></div>`
-          : `<label class="field"><span>${esc(f.label)}</span><div class="inp"><input data-f="${f.id}" inputmode="decimal" dir="ltr" value="${esc(val(f))}"><em>${esc(f.suffix || "")}</em></div></label>`).join("")}
+          : `<label class="field"><span>${esc(f.label)}</span><div class="inp"><input data-f="${f.id}" ${f.neg ? 'data-neg="1" inputmode="text"' : 'inputmode="decimal"'} dir="ltr" value="${esc(String(val(f)).replace(f.neg ? /$^/ : /[-−]/g, ""))}"><em>${esc(f.suffix || "")}</em></div></label>`).join("")}
       </form>
       <div class="card calc-out" id="calcOut"></div>
       <button class="btn ghost" id="calcReset" type="button">إعادة تعيين</button>`);
     const body = T.body;
     const read = () => {
       const v = {};
-      $$("[data-f]", body).forEach((el) => { v[el.dataset.f] = el.tagName === "INPUT" ? el.value : ($(".on", el) || {}).dataset.v; });
+      $$("[data-f]", body).forEach((el) => {
+        if (el.tagName !== "INPUT") { v[el.dataset.f] = ($(".on", el) || {}).dataset.v; return; }
+        // الأرقام السالبة ما لها معنى بأغلب الحاسبات (مثل ضريبة سالبة)، فنشيل علامة السالب.
+        if (!el.dataset.neg && /[-−]/.test(el.value)) el.value = el.value.replace(/[-−]/g, "");
+        v[el.dataset.f] = el.value;
+      });
       return v;
     };
     const draw = () => {

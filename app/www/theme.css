@@ -384,3 +384,9 @@ body {
 .wb-t small { font-size: 11px; font-weight: 700; opacity: .9; }
 .wb-t b { font-size: 18px; font-weight: 700; font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.2px; }
 .tiles .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* عارض الصور: تكبير */
+.viewer-scroll { overflow: hidden; touch-action: none; }
+.viewer img { transform-origin: center center; will-change: transform; touch-action: none; }
+.viewer-hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(var(--sb) + 18px); margin: 0; text-align: center; color: rgba(255, 255, 255, .7); font-size: 13px; font-weight: 700; pointer-events: none; transition: opacity .3s; }
+.viewer.zoomed .viewer-hint { opacity: 0; }
