@@ -390,3 +390,11 @@ body {
 .viewer img { transform-origin: center center; will-change: transform; touch-action: none; }
 .viewer-hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(var(--sb) + 18px); margin: 0; text-align: center; color: rgba(255, 255, 255, .7); font-size: 13px; font-weight: 700; pointer-events: none; transition: opacity .3s; }
 .viewer.zoomed .viewer-hint { opacity: 0; }
+
+/* رمز التحقق */
+.code-ic { font-size: 44px; width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; background: #fff; box-shadow: var(--shadow-2); margin: 6px auto 4px; }
+.otp { text-align: center !important; font-size: 28px !important; letter-spacing: 10px; font-weight: 800; }
+.code-links { display: flex; justify-content: space-between; gap: 10px; }
+.code-links .link[disabled] { color: var(--muted); opacity: .8; }
+/* العنوان الثابت فوق: خلفية أوضح وقت التمرير عشان ما يتداخل مع المحتوى */
+.screen.scrolled:not(#tab-home) .bar { background: rgba(243, 245, 251, .95); border-bottom-color: rgba(0, 8, 120, .08); }
