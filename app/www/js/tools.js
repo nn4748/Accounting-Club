@@ -441,5 +441,8 @@
   };
 
   const ROUTES = { hours, quiz: quizStart, company, privacy };
-  window.Tools = { open(key) { (ROUTES[key] || privacy)(); }, close: closePage };
+  window.Tools = {
+    open(key) { (ROUTES[key] || (window.Toolbox && window.Toolbox.routes[key]) || privacy)(); },
+    close: closePage, openPage, body, toTop, setLeave(fn) { onLeave = fn; }, ICONS,
+  };
 })();

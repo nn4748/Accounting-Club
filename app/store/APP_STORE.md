@@ -103,33 +103,61 @@
   - User Content ← **Other User Content**: نص الرسالة في «تواصل معنا»
   - لكل نوع: Purpose = **App Functionality**، Linked to User = **Yes**، Used for Tracking = **No**
 
-## ملاحظات للمراجع (App Review Information ← Notes)
+## ملاحظات للمراجع (App Review Information ← Notes) — للإصدار 1.1 (build 5)
 ```
-This is the official app of the Accounting Club at Imam Mohammad Ibn Saud Islamic University (College of Business).
-No login is required. All features are available immediately.
+This is the official app of the Accounting Club at Imam Mohammad Ibn Saud Islamic University (College of Business). It is built for accounting students and club members.
 
-- Home / Events / Visits / Club tabs are native screens bundled in the app.
-- Event data is loaded live from the club's own Google Sheets.
-- Event registration is a native form inside the app (name, email, phone, major). It is submitted to the club's own Google Form for that event.
-- Student tools are native screens: volunteer hours lookup (by university ID, looked up on-device), the "Accounting Personality" quiz and the "Build Your Company" simulation. Quiz and game results stay on the device.
-- The privacy policy is shown inside the app (Club tab > Privacy Policy), with a button to erase data saved on the device.
-- Only external links (social accounts, event map / WhatsApp group) open in an in-app Safari view.
-- "Remind me" schedules local notifications before an event (no push server).
+No login is required. To try the membership card, open the "My Card" tab and enter the demo membership number: 900001
 
-If no events are currently open, the "Archive" segment in the Events tab shows past events.
+What the app does (all native screens bundled in the app):
+
+1. Accountant's Toolbox tab (works fully offline):
+   - 7 financial calculators: VAT (add/extract 15%), Zakat, Depreciation schedule (straight-line / double-declining), Financing installment (flat / APR), Break-even point, Financial ratios analysis, Time value of money.
+   - Accounting dictionary: 85 Arabic/English terms with definitions and examples, searchable and grouped by topic.
+   - Flashcards to memorize the terms, with saved progress.
+   - Formula sheet: 27 accounting formulas and ratios.
+   - Accounting Challenge: 50 questions in 5 domains (financial accounting, cost accounting, auditing, zakat & tax, accounting information systems) with an explanation after every answer and best scores saved on the device.
+   - "Accounting Personality" quiz and "Build Your Company" simulation (generates an income statement and balance sheet).
+
+2. My Card tab: members enter their membership number to see their digital membership card with a QR code and add it to Apple Wallet (signed PassKit pass). The tab also lists the events the user registered for, and volunteer hours lookup.
+
+3. Events tab: live events from the club's Google Sheet with native in-app registration, local "Remind me" notifications, upcoming calendar, past-events archive and field visits gallery.
+
+4. Home: Question of the Day, open registrations, highlights and club statistics.
+
+5. Club tab: about, vision, goals, organization chart, contact form, privacy policy (with a button to erase on-device data).
+
+Only external links (social accounts, event map / WhatsApp group) open in an in-app Safari view. No ads, no tracking, no payments.
 ```
 - Sign-in required: **No**
 - Contact: اكتبي اسمك وجوالك وإيميلك (Apple تتواصل معك لو عندها سؤال)
 
+## الرد على رفض 4.2 (Reply to App Review)
+```
+Hello App Review team,
+
+Thank you for your feedback. We have substantially expanded the app in build 5 to provide real utility and content for accounting students, much of which works offline:
+
+- A new "Accountant's Toolbox" tab with 7 financial calculators (VAT, Zakat, depreciation schedules, financing, break-even, financial ratios, time value of money).
+- An 85-term Arabic/English accounting dictionary, flashcards with saved progress, and a 27-formula sheet.
+- An "Accounting Challenge" with 50 questions across 5 domains, with an explanation for every answer, plus a daily question on the home screen.
+- A "My Card" tab where members view their digital membership card and add it to Apple Wallet. Demo membership number: 900001
+- Native event registration with local reminders, plus the quiz and the company-building simulation.
+
+We believe the app now provides lasting value beyond our website. Thank you for your time.
+```
+
 ## ما الجديد في 1.1 (What's New)
 ```
-- التسجيل في الفعاليات صار من داخل التطبيق مباشرة، ويحفظ بياناتك للمرة الجاية
-- ساعاتي التطوعية: استعلم عن ساعاتك برقمك الجامعي
-- اختبار «شخصيتك المحاسبية» مع بطاقة تقدر تشاركها
-- لعبة «ابنِ شركتك» بقوائمها المالية
-- سياسة الخصوصية داخل التطبيق
+- تبويب «أدوات المحاسب»: ٧ حاسبات مالية (الضريبة، الزكاة، الإهلاك، التمويل، نقطة التعادل، النسب المالية، القيمة الزمنية للنقود)
+- قاموس محاسبي بـ ٨٥ مصطلح عربي وإنجليزي، وبطاقات مراجعة، و٢٧ معادلة
+- تحدي المحاسبة: ٥٠ سؤال في ٥ مجالات مع شرح كل إجابة، وسؤال اليوم
+- «بطاقتي»: بطاقة العضوية الرقمية وإضافتها لـ Apple Wallet
+- التسجيل في الفعاليات من داخل التطبيق مع التذكير
+- ساعاتي التطوعية، واختبار «شخصيتك المحاسبية»، ولعبة «ابنِ شركتك»
 ```
-- App Privacy ما يحتاج تعديل: الرقم الجامعي بالساعات التطوعية يُستخدم على الجهاز فقط وما ينرسل لنا، ونتائج الاختبار واللعبة ما تنرسل.
+- App Privacy ما يحتاج تعديل: رقم العضوية والرقم الجامعي للبحث فقط، ونتائج الأدوات والاختبارات تبقى على الجهاز.
+- **صور المتجر:** حدّثيها عشان تبين «أدوات المحاسب» و«بطاقتي» (المراجع يقارن الصور بالتطبيق).
 
 ## Export Compliance
 مضبوطة بالمشروع (`ITSAppUsesNonExemptEncryption = NO`)، فما بيسألك عنها.
