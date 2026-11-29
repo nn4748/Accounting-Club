@@ -130,8 +130,62 @@
   })();
 
   const viewer = $("#viewer");
-  function openViewer(src) { $("#viewerImg").src = src; viewer.hidden = false; tap(); }
-  viewer.addEventListener("click", (e) => { if (e.target.closest("[data-vclose]") || e.target === viewer) viewer.hidden = true; });
+  const vImg = $("#viewerImg");
+  const Z = { s: 1, x: 0, y: 0 };
+  const applyZoom = (anim) => {
+    vImg.style.transition = anim ? "transform .25s ease" : "none";
+    vImg.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
+    viewer.classList.toggle("zoomed", Z.s > 1.01);
+  };
+  // ما نخلي الصورة تطلع برا الشاشة وهي مكبّرة
+  const clampPan = () => {
+    const w = vImg.offsetWidth, h = vImg.offsetHeight; // المقاس بدون التكبير
+    const mx = Math.max(0, (w * Z.s - innerWidth) / 2), my = Math.max(0, (h * Z.s - innerHeight) / 2);
+    Z.x = Math.min(mx, Math.max(-mx, Z.x)); Z.y = Math.min(my, Math.max(-my, Z.y));
+  };
+  const resetZoom = () => { Z.s = 1; Z.x = 0; Z.y = 0; applyZoom(false); };
+  function openViewer(src) { resetZoom(); vImg.src = src; viewer.hidden = false; tap(); }
+  viewer.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vclose]") || (e.target === viewer && Z.s <= 1.01)) { viewer.hidden = true; resetZoom(); }
+  });
+  (function pinchZoom() {
+    let start = null, lastTap = 0;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    viewer.addEventListener("touchstart", (e) => {
+      const t = e.touches;
+      if (t.length === 2) start = { d: dist(t), s: Z.s, x: Z.x, y: Z.y, mx: (t[0].clientX + t[1].clientX) / 2, my: (t[0].clientY + t[1].clientY) / 2 };
+      else if (t.length === 1) {
+        start = { px: t[0].clientX, py: t[0].clientY, x: Z.x, y: Z.y };
+        const now = Date.now();
+        if (now - lastTap < 300 && e.target === vImg) {
+          // نقرتين: تكبير ×٢٫٥ عند مكان الضغط، أو رجوع للحجم الطبيعي
+          if (Z.s > 1.01) resetZoom();
+          else { Z.s = 2.5; Z.x = (innerWidth / 2 - t[0].clientX) * 1.5; Z.y = (innerHeight / 2 - t[0].clientY) * 1.5; clampPan(); }
+          applyZoom(true); tap(); lastTap = 0; start = null; e.preventDefault(); return;
+        }
+        lastTap = now;
+      }
+    }, { passive: false });
+    viewer.addEventListener("touchmove", (e) => {
+      if (!start) return;
+      const t = e.touches;
+      if (t.length === 2 && start.d) {
+        e.preventDefault();
+        Z.s = Math.min(5, Math.max(1, start.s * dist(t) / start.d));
+        const mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+        Z.x = start.x + (mx - start.mx); Z.y = start.y + (my - start.my);
+        clampPan(); applyZoom(false);
+      } else if (t.length === 1 && Z.s > 1.01 && start.px != null) {
+        e.preventDefault();
+        Z.x = start.x + (t[0].clientX - start.px); Z.y = start.y + (t[0].clientY - start.py);
+        clampPan(); applyZoom(false);
+      }
+    }, { passive: false });
+    viewer.addEventListener("touchend", (e) => {
+      if (e.touches.length === 0) { if (Z.s < 1.05) resetZoom(); start = null; }
+      else if (e.touches.length === 1) start = { px: e.touches[0].clientX, py: e.touches[0].clientY, x: Z.x, y: Z.y };
+    });
+  })();
 
   /* =========================================================
      المحتوى الثابت
