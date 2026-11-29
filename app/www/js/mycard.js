@@ -1,6 +1,6 @@
 /* =========================================================
    تبويب «بطاقتي»: بطاقة العضوية + Apple Wallet + فعالياتي + ساعاتي
-   الدخول برقم العضوية فقط،
+   الدخول برقم العضوية + رمز تحقق يوصل لإيميل العضو المسجّل بالنادي،
    والبطاقة تنحفظ على الجهاز فتنعرض بدون إنترنت.
    ========================================================= */
 (function () {
@@ -12,12 +12,14 @@
   const ar = (n) => String(n).replace(/[0-9]/g, (d) => AR[d]);
   const root = () => $("#cardRoot");
 
-  function qrCanvas(text) {
+  function qrCanvas(text, scan) {
     const q = qrcode(0, "M"); q.addData(text); q.make();
-    const n = q.getModuleCount(), s = 8, c = document.createElement("canvas");
-    c.width = c.height = n * s;
-    const x = c.getContext("2d"); x.fillStyle = "#fff";
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(k * s, r * s, s, s);
+    const n = q.getModuleCount(), s = scan ? 12 : 8, pad = scan ? 4 * s : 0, c = document.createElement("canvas");
+    c.width = c.height = n * s + pad * 2;
+    const x = c.getContext("2d");
+    if (scan) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+    x.fillStyle = scan ? "#000" : "#fff";
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(pad + k * s, pad + r * s, s, s);
     return c;
   }
 
@@ -35,22 +37,70 @@
         <p class="fine">رقم العضوية موجود في إيميل بطاقة العضوية اللي وصلك من الموارد البشرية.</p>
       </form>
       ${extras()}`;
+    const post = (data) => fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     $("#mcForm").addEventListener("submit", async (e) => {
       e.preventDefault(); tap();
       const no = U.toLatin($("#mcNo").value).replace(/\D/g, "");
       const err = $("#mcErr"), btn = $("#mcBtn");
       const fail = (m) => { err.textContent = m; err.hidden = false; notify("WARNING"); btn.disabled = false; btn.textContent = "عرض بطاقتي"; };
       if (!no) return fail("اكتب رقم عضويتك.");
-      btn.disabled = true; btn.textContent = "جارِ التحقق...";
+      btn.disabled = true; btn.textContent = "جارِ الإرسال...";
       try {
-        const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "lookup", no }) });
+        const res = await post({ action: "send-code", no });
+        const d = await res.json().catch(() => ({}));
         if (res.status === 404) return fail("ما لقينا عضوية بهالرقم. تأكد من الرقم وحاول مرة ثانية.");
-        const d = await res.json();
-        if (!res.ok || !d.found) return fail("تعذّر التحقق، حاول بعد شوي.");
-        store.set("member", d); notify(); cardView(d);
+        if (d.error === "no_email") return fail("ما عندنا إيميل مسجّل لهالعضوية، تواصل مع الموارد البشرية.");
+        if (res.ok || d.error === "wait") return codeView(no, d.masked, d.retryIn || 60);
+        fail("تعذّر إرسال الرمز، حاول بعد شوي.");
       } catch (x) { fail("تعذّر الاتصال، تأكد من الإنترنت."); }
     });
     bindExtras();
+  }
+
+  function codeView(no, masked, wait) {
+    const post = (data) => fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    root().innerHTML = `
+      <section class="card-intro">
+        <div class="code-ic">✉️</div>
+        <h2>أدخل رمز التحقق</h2>
+        <p>أرسلنا رمز من ٦ أرقام لإيميلك المسجّل بالنادي<br><b dir="ltr">${esc(masked || "")}</b></p>
+      </section>
+      <form class="card form" id="cdForm" novalidate>
+        <label class="field"><span>رمز التحقق</span><input id="cdCode" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••"></label>
+        <p class="form-err" id="cdErr" hidden></p>
+        <button class="btn primary" id="cdBtn" type="submit">تأكيد</button>
+        <div class="code-links"><button type="button" class="link" id="cdResend"></button><button type="button" class="link" id="cdBack">تغيير الرقم</button></div>
+        <p class="fine">ما وصلك؟ شيّك على مجلد الرسائل غير المرغوب فيها (Spam).</p>
+      </form>`;
+    const inp = $("#cdCode"), err = $("#cdErr"), btn = $("#cdBtn"), rs = $("#cdResend");
+    setTimeout(() => inp.focus(), 300);
+    let left = wait, timer;
+    const tick = () => { rs.disabled = left > 0; rs.textContent = left > 0 ? `إعادة الإرسال بعد ${left} ث` : "إعادة إرسال الرمز"; if (left-- <= 0) clearInterval(timer); };
+    tick(); timer = setInterval(tick, 1000);
+    const fail = (m) => { err.textContent = m; err.hidden = false; notify("WARNING"); btn.disabled = false; btn.textContent = "تأكيد"; };
+    const submit = async () => {
+      const code = U.toLatin(inp.value).replace(/\D/g, "");
+      if (code.length !== 6) return fail("الرمز ٦ أرقام.");
+      btn.disabled = true; btn.textContent = "جارِ التحقق..."; err.hidden = true;
+      try {
+        const res = await post({ action: "verify-code", no, code });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.found) { clearInterval(timer); store.set("member", d); notify(); cardView(d); return; }
+        if (d.error === "wrong_code") return fail("الرمز غير صحيح.");
+        if (d.error === "expired" || d.error === "no_code") return fail("انتهت صلاحية الرمز، اطلب رمز جديد.");
+        if (d.error === "too_many") return fail("محاولات كثيرة، اطلب رمز جديد.");
+        fail("تعذّر التحقق، حاول بعد شوي.");
+      } catch (x) { fail("تعذّر الاتصال، تأكد من الإنترنت."); }
+    };
+    $("#cdForm").addEventListener("submit", (e) => { e.preventDefault(); tap(); submit(); });
+    inp.addEventListener("input", () => { err.hidden = true; if (U.toLatin(inp.value).replace(/\D/g, "").length === 6) submit(); });
+    rs.addEventListener("click", async () => {
+      tap(); rs.disabled = true;
+      try { const r = await post({ action: "send-code", no }); const d = await r.json().catch(() => ({})); left = d.retryIn || 60; if (r.ok) toast("أرسلنا رمز جديد"); }
+      catch (x) { left = 5; }
+      clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+    });
+    $("#cdBack").addEventListener("click", () => { tap(); clearInterval(timer); loginView(); });
   }
 
   function cardView(m) {
@@ -67,7 +117,7 @@
       <button class="link-btn" id="mcOut">تسجيل الخروج من البطاقة</button>`;
     try { $("#mcQr").appendChild(qrCanvas(url)); } catch (e) { /* */ }
     if ($("#mcWallet")) $("#mcWallet").onclick = () => { tap("MEDIUM"); U.openUrl(API + "?pass=" + encodeURIComponent(m.token)); };
-    $("#mcBright").onclick = () => { tap(); const c = qrCanvas(url); U.openViewer(c.toDataURL()); };
+    $("#mcBright").onclick = () => { tap(); const c = qrCanvas(url, true); U.openViewer(c.toDataURL()); };
     $("#mcOut").onclick = () => { tap(); store.set("member", null); loginView(); };
     bindExtras();
     // تحديث الحالة بالخلفية (لو تغيّرت الفعالية أو المنصب)

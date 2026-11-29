@@ -243,6 +243,64 @@ exports.handler = async (event) => {
   try { body = JSON.parse((event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body) || "{}"); }
   catch (e) { return json(400, { error: "bad json" }); }
 
+  // «بطاقتي» (من build 6): رقم العضوية + رمز تحقق يوصل لإيميل العضو المسجّل بالنادي.
+  if (body.action === "send-code" || body.action === "verify-code") {
+    const no = String(body.no || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+    if (!no) return json(400, { error: "missing" });
+    let list;
+    try { list = await loadMembers(); } catch (e) { return json(502, { error: "sheet_unavailable" }); }
+    const m = list.find((x) => x.no === no);
+    if (!m) return json(404, { error: "not_found" });
+    const codes = getStore("member-codes");
+    const DEMO_CODE = "246810"; // لمراجع Apple مع العضو التجريبي 900001
+    const mask = (e) => { const [u, d] = String(e).split("@"); return u.slice(0, 2) + "•••@" + d; };
+
+    if (body.action === "send-code") {
+      if (m.demo) return json(200, { ok: true, masked: mask(m.email) });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email || "")) return json(400, { error: "no_email" });
+      const key = process.env.RESEND_API_KEY;
+      if (!key) return json(503, { error: "email_not_configured" });
+      const old = await codes.get(no, { type: "json" });
+      if (old && Date.now() - old.sentAt < 60e3) return json(429, { error: "wait", masked: mask(m.email), retryIn: Math.ceil((60e3 - (Date.now() - old.sentAt)) / 1000) });
+      const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
+      await codes.setJSON(no, { hash: crypto.createHash("sha256").update(no + ":" + code).digest("hex"), exp: Date.now() + 10 * 60e3, tries: 0, sentAt: Date.now() });
+      const first = escHTML(m.name.split(" ")[0]);
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || "الموارد البشرية - نادي المحاسبة <hr@accclubimamu.com>",
+          to: [m.email], reply_to: process.env.EMAIL_REPLY_TO || "hracc.imamu@gmail.com",
+          subject: `رمز التحقق: ${code} — بطاقة العضوية`,
+          text: `مرحبًا ${m.name.split(" ")[0]}،\n\nرمز التحقق لعرض بطاقة عضويتك في تطبيق نادي المحاسبة: ${code}\n\nالرمز صالح لمدة ١٠ دقائق. إذا ما طلبته تجاهل هذه الرسالة.\n\nنادي المحاسبة — جامعة الإمام محمد بن سعود الإسلامية`,
+          html: `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:480px;margin:auto;color:#121638;text-align:right">
+  <p style="font-size:15px">مرحبًا ${first}،</p>
+  <p style="font-size:15px">رمز التحقق لعرض بطاقة عضويتك في تطبيق نادي المحاسبة:</p>
+  <div style="font-size:34px;font-weight:bold;letter-spacing:8px;background:#f2f5ff;color:#000878;border-radius:14px;padding:16px;text-align:center;direction:ltr">${code}</div>
+  <p style="font-size:13px;color:#6a6f97">الرمز صالح لمدة ١٠ دقائق. إذا ما طلبته تجاهل هذه الرسالة.</p>
+  <p style="font-size:13px;color:#6a6f97">نادي المحاسبة — جامعة الإمام محمد بن سعود الإسلامية</p></div>`,
+        }),
+      });
+      if (!res.ok) return json(502, { error: "send_failed" });
+      return json(200, { ok: true, masked: mask(m.email) });
+    }
+
+    // verify-code
+    const code = String(body.code || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+    let ok = false;
+    if (m.demo) ok = code === DEMO_CODE;
+    else {
+      const rec = await codes.get(no, { type: "json" });
+      if (!rec) return json(400, { error: "no_code" });
+      if (Date.now() > rec.exp) { await codes.delete(no); return json(410, { error: "expired" }); }
+      if (rec.tries >= 5) { await codes.delete(no); return json(429, { error: "too_many" }); }
+      ok = crypto.createHash("sha256").update(no + ":" + code).digest("hex") === rec.hash;
+      if (ok) await codes.delete(no); else { rec.tries += 1; await codes.setJSON(no, rec); }
+    }
+    if (!ok) return json(401, { error: "wrong_code" });
+    return json(200, Object.assign({ found: true, token: tokenOf(m.no), wallet: passReady() }, publicOf(m, await isActive(m.no))));
+  }
+
+  // (قديم — build 5 فقط) «بطاقتي» برقم العضوية بدون رمز. يُقفل بعد ما ينزل build 6 بالمتجر.
   // «بطاقتي» بالتطبيق: العضو يدخل رقم عضويته وتطلع بطاقته (لو أرسل إيميل لازم يطابق).
   if (body.action === "lookup") {
     const no = String(body.no || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
