@@ -170,7 +170,10 @@ async function loadEvents() {
     const present = new Set(auto.map((e) => e.slug).concat(list.map((e) => e.slug)));
     const { blobs } = await registry.list();
     const saved = await Promise.all(blobs.filter(({ key }) => !present.has(key)).map(({ key }) => registry.get(key, { type: "json" })));
-    saved.filter(Boolean).forEach(({ data }) => auto.push(Object.assign({}, data, { status: "ended" })));
+    // فعالية انغيّر اسمها بالشيت = نفس شيت الردود، فما نكررها كفعالية منتهية.
+    const liveSheets = new Set(auto.map((e) => e.responsesSheetId).filter(Boolean));
+    saved.filter((x) => x && !liveSheets.has(x.data && x.data.responsesSheetId))
+      .forEach(({ data }) => auto.push(Object.assign({}, data, { status: "ended" })));
   } catch (e) { /* */ }
 
   // بالترتيب: الأقدم أول (ما وراء الأرقام ← الفعالية الجاية ← اللي بعدها).

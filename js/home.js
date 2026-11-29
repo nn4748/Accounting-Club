@@ -474,8 +474,6 @@ function displayEvents(events, counts, financeWorkshopCount, socpaCmaCount, vatS
 
                     <h3>${event.name}</h3>
 
-                    <p>${event.description}</p>
-
                     <div class="event-info">
                         <span>${event.location}</span>
                         <span>${event.date}</span>
