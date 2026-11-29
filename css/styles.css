@@ -1045,3 +1045,16 @@ a.register-btn--soon{
   .bot-fab-icon{font-size:26px;}
   .bot-modal{height:88vh;}
 }
+
+/* وصف الفعالية بالبطاقة (كان يورث لون أبيض فيختفي) */
+.event-content p{
+    color:#4a4f73;
+    font-size:clamp(11px,1vw,13.5px);
+    line-height:1.7;
+    margin:0 0 10px;
+    white-space:pre-line;
+    display:-webkit-box;
+    -webkit-line-clamp:4;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+}
