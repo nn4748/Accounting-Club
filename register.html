@@ -1111,7 +1111,12 @@
       const state = sheetEvent && sheetEvent._sheetStatus;
       if (state === "postponed") { showOnlyMessage("postponedMessage", "الفعالية مؤجلة، والتسجيل مقفل حاليًا."); return true; }
       if (state === "closed" || state === "hidden") { showOnlyMessage("fullMessage"); return true; }
-      if (state === "soon") { showOnlyMessage("notStartedMessage", "لم يتم بدء التسجيل حتى الآن."); return true; }
+      if (state === "soon") {
+        // «مغلق حاليًا / مؤقتًا» = انقفل بعد ما انفتح، غير «قريبًا» اللي ما بدأ.
+        const paused = /حالي|مؤقت/.test(String(sheetEvent.status || ""));
+        showOnlyMessage("notStartedMessage", paused ? "التسجيل مغلق مؤقتًا، ترقّبوا إعادة فتحه قريبًا." : "لم يتم بدء التسجيل حتى الآن.");
+        return true;
+      }
       if (state === "open" && !onSubmit) {
         registerForm.style.display = "";
         ["fullMessage", "postponedMessage", "notStartedMessage"].forEach(m => {
