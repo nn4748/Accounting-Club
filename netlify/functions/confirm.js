@@ -307,7 +307,7 @@ exports.handler = async (event) => {
   }
 
   /* ---------- للموارد ---------- */
-  if (action && action.startsWith("hr-") || ["review-list", "review-set", "send-email"].includes(action)) {
+  if (action && action.startsWith("hr-") || ["review-list", "review-set", "send-email", "remove"].includes(action)) {
     if (!isReviewer()) return json(401, { error: "كلمة المرور غير صحيحة" });
   }
 
@@ -384,6 +384,17 @@ exports.handler = async (event) => {
     rec.reviewNote = String(body.note || "").slice(0, 200);
     rec.reviewedAt = Date.now();
     await conf.setJSON(k, rec);
+    return json(200, { ok: true });
+  }
+
+  // (للموارد) حذف تأكيد — مثل تسجيل تجريبي أو بالغلط.
+  if (action === "remove") {
+    if (!ev) return json(404, { error: "no_event" });
+    const { conf, proofs } = storesOf(ev.slug);
+    const k = keyOf(body.email);
+    if (!(await conf.get(k))) return json(404, { error: "not_found" });
+    await conf.delete(k);
+    try { await proofs.delete(k); } catch (e) { /* */ }
     return json(200, { ok: true });
   }
 
