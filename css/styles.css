@@ -1058,3 +1058,7 @@ a.register-btn--soon{
     -webkit-box-orient:vertical;
     overflow:hidden;
 }
+
+/* بطاقات الفعاليات بدون نبذة: بدون فراغ */
+.event-card{min-height:0;}
+.event-content .event-info{margin:6px 0 14px;}
