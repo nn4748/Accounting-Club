@@ -249,6 +249,12 @@
     @media (min-width: 720px) {
       .bn-speakers { grid-template-columns: repeat(4, 1fr); }
     }
+    .bn-avatar {
+      width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 34px; font-weight: 800; color: #fff; border: 3px solid #fff;
+      background: radial-gradient(90% 80% at 100% 0%, rgba(108, 207, 246, .55), transparent 60%), linear-gradient(160deg, #1a2cc4, #000878);
+      box-shadow: 0 4px 14px rgba(0, 8, 120, 0.18);
+    }
 
     .speakers-buttons {
       display: flex;
@@ -470,6 +476,12 @@
         <p>الأستاذ عبدالملك العويد، حاصل على شهادة الزمالة السعودية للمراجعين والمحاسبين (SOCPA)، متخصص في مجال المراجعة الخارجية والتدقيق.</p>
         <a href="https://www.linkedin.com/in/abdulmalek-alowayyid" target="_blank" rel="noopener">حساب لينكد إن</a>
       </div>
+    </div>
+
+    <!-- المتحدثون من عمود speakers بشيت الفعاليات: كل سطر «الاسم | النبذة | رابط لينكد إن | رابط صورة (اختياري)» -->
+    <div class="speakers-section" id="sheetSpeakers" style="display:none;">
+      <h2 id="sheetSpeakersTitle">المتحدثون</h2>
+      <div class="bn-speakers" id="sheetSpeakersList"></div>
     </div>
 
     <div class="speakers-section" id="beyondNumbersSpeakers" style="display:none;">
@@ -1128,6 +1140,37 @@
       });
     }
 
+    function renderSheetSpeakers(raw) {
+      const rows = String(raw || "").split(/\n+/).map(l => l.split("|").map(x => x.trim())).filter(r => r[0]);
+      if (!rows.length) return;
+      const list = document.getElementById("sheetSpeakersList");
+      list.innerHTML = "";
+      rows.forEach(([name, role, link, img]) => {
+        const card = document.createElement("div");
+        card.className = "bn-speaker";
+        if (/^https?:\/\//.test(img || "")) {
+          const im = document.createElement("img");
+          im.src = window.EventSheet ? EventSheet.driveImage(img, 360) : img;
+          im.alt = name; im.loading = "lazy";
+          card.appendChild(im);
+        } else {
+          const av = document.createElement("div");
+          av.className = "bn-avatar";
+          av.textContent = name.replace(/^(أ\.|د\.|م\.)\s*/, "").trim().charAt(0);
+          card.appendChild(av);
+        }
+        const n = document.createElement("div"); n.className = "bn-name"; n.textContent = name; card.appendChild(n);
+        const r = document.createElement("div"); r.className = "bn-role"; r.textContent = role || ""; card.appendChild(r);
+        if (/^https?:\/\//.test(link || "")) {
+          const a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "لينكد إن";
+          card.appendChild(a);
+        }
+        list.appendChild(card);
+      });
+      document.getElementById("sheetSpeakersTitle").textContent = /جلسة/.test(eventData.name) ? "ضيوف الجلسة" : rows.length > 1 ? "المتحدثون" : "المتحدث";
+      document.getElementById("sheetSpeakers").style.display = "block";
+    }
+
     const sheetReady = (async () => {
       if (!window.EventSheet || !eventData.name) return;
       try {
@@ -1147,6 +1190,7 @@
           const infoEl = document.getElementById("eventInfo");
           if (infoEl) infoEl.innerHTML = [eventData.date, eventData.location].filter(Boolean).map(x => `<span>${escapeHTML(x)}</span>`).join("");
         }
+        renderSheetSpeakers(sheetEvent.speakers);
         await EventSheet.annotate([sheetEvent]);
         const fid = EventSheet.formId(sheetEvent.form);
         if (fid) {
