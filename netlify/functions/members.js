@@ -61,6 +61,8 @@ async function loadMembers() {
       dept, committee: fromRole ? clean(fromRole) : committee, role, leader: LEADER.test(role),
     });
   }
+  // عضو تجريبي لمراجعة Apple (ما يطلع بلوحة الموارد ولا ينرسل له إيميل).
+  list.push({ no: "900001", name: "عضو تجريبي", nameEn: "Demo Member", email: "appreview@accclubimamu.com", dept: "إدارة الموارد البشرية", committee: "", role: "عضو", leader: false, demo: true });
   cache = { at: Date.now(), list };
   return list;
 }
@@ -79,7 +81,8 @@ const line1 = (m) => [m.dept, m.committee].filter(Boolean).join(" - ");
 const publicOf = (m, active) => ({ no: m.no, name: m.name, nameEn: m.nameEn, dept: m.dept, committee: m.committee, line1: line1(m), role: m.role, leader: m.leader, active });
 
 function json(statusCode, body) {
-  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(body) };
+  // CORS: تطبيق الآيفون (capacitor://localhost) يقرأ البطاقة.
+  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type" }, body: JSON.stringify(body) };
 }
 
 /* ---------- Apple Wallet ---------- */
@@ -234,10 +237,23 @@ exports.handler = async (event) => {
     return json(200, Object.assign({ found: true, wallet: passReady() }, publicOf(m, active)));
   }
 
+  if (event.httpMethod === "OPTIONS") return json(200, {});
   if (event.httpMethod !== "POST") return json(405, { error: "method" });
   let body = {};
   try { body = JSON.parse((event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body) || "{}"); }
   catch (e) { return json(400, { error: "bad json" }); }
+
+  // «بطاقتي» بالتطبيق: العضو يدخل رقم عضويته وتطلع بطاقته (لو أرسل إيميل لازم يطابق).
+  if (body.action === "lookup") {
+    const no = String(body.no || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!no) return json(400, { error: "missing" });
+    let list;
+    try { list = await loadMembers(); } catch (e) { return json(502, { error: "sheet_unavailable" }); }
+    const m = list.find((x) => x.no === no && (!email || String(x.email || "").trim().toLowerCase() === email));
+    if (!m) return json(404, { error: "not_found" });
+    return json(200, Object.assign({ found: true, token: tokenOf(m.no), wallet: passReady() }, publicOf(m, await isActive(m.no))));
+  }
   // نفس كلمات مرور لوحة الموارد.
   const given = String(body.password || "").trim();
   const ok = given && (crypto.createHash("sha256").update(given).digest("hex") === "3f3f87010a960eed02a37345d4e8cc61c841db4d0fbb93cdca59aa8e118f2951"
@@ -248,6 +264,7 @@ exports.handler = async (event) => {
   try { members = await loadMembers(); } catch (e) { return json(502, { error: "sheet_unavailable" }); }
   const sent = getStore("members-sent");
 
+  members = members.filter((m) => !m.demo);
   if (body.action === "list") {
     const out = await Promise.all(members.map(async (m) => Object.assign(publicOf(m, await isActive(m.no)), {
       email: m.email, token: tokenOf(m.no), sentAt: Number(await sent.get(m.no)) || null,
