@@ -242,11 +242,53 @@ function reviewOf(ev, r) {
 }
 
 const escHTML = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function emailHTML(text) {
-  const body = escHTML(text)
-    .replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#000878;font-weight:bold">$1</a>')
-    .replace(/\n/g, "<br>");
-  return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:15px;line-height:1.9;color:#1a1d3a;text-align:right;max-width:560px;margin:auto">${body}</div>`;
+// إيميل بهوية النادي: شعار، بطاقة الفعالية، وزر كبير لأي رابط تأكيد. (جداول + ستايل داخلي عشان يشتغل بكل برامج البريد)
+function emailHTML(text, ev) {
+  const SITE = "https://accclubimamu.com";
+  const btn = (url, label) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px auto"><tr><td bgcolor="#000878" style="border-radius:14px;background:#000878">
+    <a href="${url}" style="display:inline-block;padding:15px 34px;font-family:Tahoma,Arial,sans-serif;font-size:17px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:14px">${label}</a></td></tr></table>`;
+  const lines = String(text).split("\n");
+  const sig = [];
+  // التوقيع (آخر سطرين) نطلعه بالذيل بدل النص.
+  while (lines.length && /الموارد البشرية|جامعة الإمام|^\s*$/.test(lines[lines.length - 1])) sig.unshift(lines.pop());
+  let html = "";
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { html += '<div style="height:12px;line-height:12px">&nbsp;</div>'; continue; }
+    if (/^https:\/\/\S+$/.test(line)) {
+      const label = /confirm/.test(line) ? "✓ تأكيد الحضور" : /chat\.whatsapp/.test(line) ? "الانضمام لقروب الواتساب" : /maps/.test(line) ? "📍 موقع الفعالية" : "فتح الرابط";
+      html += btn(escHTML(line), label);
+      continue;
+    }
+    const safe = escHTML(line).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1b2bb8;font-weight:bold">$1</a>');
+    const big = /^مرحبًا/.test(line);
+    html += `<p style="margin:0 0 6px;font-family:Tahoma,Arial,sans-serif;font-size:${big ? 18 : 15.5}px;line-height:1.9;color:${big ? "#000878" : "#2b2f55"};${big ? "font-weight:bold" : ""}">${safe}</p>`;
+  }
+  const info = ev ? [ev.when, ev.place].filter(Boolean).map(escHTML) : [];
+  const card = ev ? `<tr><td style="padding:0 28px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f5ff;border-radius:16px;border-right:4px solid #6ccff6"><tr><td style="padding:16px 18px;font-family:Tahoma,Arial,sans-serif;text-align:right">
+        <div style="font-size:12px;color:#6a6f97;font-weight:bold">الفعالية</div>
+        <div style="font-size:18px;color:#000878;font-weight:bold;margin-top:2px">${escHTML(ev.name)}</div>
+        ${info.length ? `<div style="font-size:13.5px;color:#4a4e78;margin-top:6px">${info.join(" &nbsp;·&nbsp; ")}</div>` : ""}
+      </td></tr></table></td></tr>` : "";
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#eef1f8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef1f8" style="background:#eef1f8"><tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" style="max-width:560px;background:#ffffff;border-radius:22px;overflow:hidden;text-align:right">
+    <tr><td bgcolor="#000878" style="background:#000878;background-image:linear-gradient(160deg,#1a2cc4,#000878 60%,#02063a);padding:26px 28px 22px;text-align:right">
+      <img src="${SITE}/assets/email/logo-white.png" width="150" height="53" alt="نادي المحاسبة" style="display:block;border:0;width:150px;height:auto">
+      <div style="font-family:Tahoma,Arial,sans-serif;color:#9be0ff;font-size:13px;font-weight:bold;margin-top:14px">الموارد البشرية · نادي المحاسبة</div>
+    </td></tr>
+    <tr><td style="height:22px;line-height:22px">&nbsp;</td></tr>
+    ${card}
+    <tr><td style="padding:22px 28px 8px;text-align:right">${html}</td></tr>
+    <tr><td style="padding:8px 28px 26px"><div style="border-top:1px solid #e6e9f4;padding-top:16px;font-family:Tahoma,Arial,sans-serif;font-size:13px;line-height:1.8;color:#6a6f97;text-align:right">
+      ${sig.filter((x) => x.trim()).map(escHTML).join("<br>") || "الموارد البشرية — نادي المحاسبة<br>جامعة الإمام محمد بن سعود الإسلامية"}
+      <br><a href="${SITE}" style="color:#1b2bb8;text-decoration:none;font-weight:bold">accclubimamu.com</a>
+    </div></td></tr>
+  </table>
+  <div style="font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#9a9fbd;margin-top:14px">وصلك هذا الإيميل لأنك سجّلت في فعالية لنادي المحاسبة.</div>
+</td></tr></table></body></html>`;
 }
 
 function json(statusCode, body) {
@@ -307,7 +349,7 @@ exports.handler = async (event) => {
   }
 
   /* ---------- للموارد ---------- */
-  if (action && action.startsWith("hr-") || ["review-list", "review-set", "send-email", "remove"].includes(action)) {
+  if (action && action.startsWith("hr-") || ["review-list", "review-set", "send-email", "remove", "preview-email"].includes(action)) {
     if (!isReviewer()) return json(401, { error: "كلمة المرور غير صحيحة" });
   }
 
@@ -343,6 +385,12 @@ exports.handler = async (event) => {
     });
   }
 
+  // معاينة الإيميل بصفحة الموارد قبل الإرسال.
+  if (action === "preview-email") {
+    if (!ev) return json(404, { error: "no_event" });
+    return json(200, { html: emailHTML(String(body.text || "").slice(0, 5000), ev) });
+  }
+
   if (action === "send-email") {
     if (!ev) return json(404, { error: "no_event" });
     const apiKey = process.env.RESEND_API_KEY;
@@ -361,7 +409,7 @@ exports.handler = async (event) => {
     const payload = valid.map((m) => ({
       from, to: [normEmail(m.to)], reply_to: replyTo,
       subject: String(m.subject || "نادي المحاسبة").slice(0, 150),
-      text: String(m.text).slice(0, 5000), html: emailHTML(String(m.text).slice(0, 5000)),
+      text: String(m.text).slice(0, 5000), html: emailHTML(String(m.text).slice(0, 5000), ev),
     }));
     const res = await fetch("https://api.resend.com/emails/batch", {
       method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" }, body: JSON.stringify(payload),

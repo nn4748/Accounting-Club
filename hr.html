@@ -104,6 +104,8 @@
     .overlay { position: fixed; inset: 0; background: rgba(10, 15, 60, .45); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
     .dialog { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
     .dialog h3 { color: var(--ink); font-size: 16px; margin-bottom: 6px; }
+    .dialog.preview { max-width: 620px; padding: 16px; }
+    .pv-frame { width: 100%; height: 66vh; border: 0; border-radius: 12px; background: #eef1f8; }
     .dialog .hint { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; line-height: 1.7; }
     .dialog label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 6px; }
     .dialog textarea { width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid #d6daec; border-radius: 10px; font-size: 13.5px; line-height: 1.8; resize: vertical; }
@@ -602,7 +604,8 @@
         };
         const personal = (p) => {
           const first = (p.name || "").split(" ")[0];
-          return first && kind !== "unconfirmed" ? body.value.replace(/^مرحبًا،/, `مرحبًا ${first}،`) : body.value;
+          // كل واحد يوصله إيميل باسمه.
+          return first ? body.value.replace(/^مرحبًا،/, `مرحبًا ${first}،`) : body.value;
         };
         async function sendDirect(list, button) {
           if (!list.length) return toast("ما فيه أحد بهالمجموعة");
@@ -680,6 +683,24 @@
         d.append(title, hint);
         if (!single) d.append(seg);
         d.append(lblS, subj, lblB, body);
+        // معاينة شكل الإيميل قبل الإرسال
+        if (emailEnabled) {
+          const pv = btn("👁 معاينة شكل الإيميل", "btn-ghost", async () => {
+            pv.disabled = true;
+            const sample = single ? body.value : personal(recipients[0] || { name: "" });
+            const { ok, data } = await call({ action: "preview-email", text: sample });
+            pv.disabled = false;
+            if (!ok) return toast("تعذّرت المعاينة");
+            const o2 = el("div", "overlay"); const d2 = el("div", "dialog preview");
+            const fr = document.createElement("iframe"); fr.className = "pv-frame"; fr.srcdoc = data.html;
+            const c2 = btn("إغلاق المعاينة", "btn-ghost", () => o2.remove()); c2.style.width = "100%"; c2.style.marginTop = "10px";
+            d2.append(el("h3", "", "كذا بيوصلهم الإيميل"), el("p", "hint", "العنوان: " + subj.value), fr, c2);
+            o2.append(d2); o2.onclick = (e) => { if (e.target === o2) o2.remove(); };
+            document.body.append(o2);
+          });
+          pv.style.width = "100%"; pv.style.marginTop = "12px";
+          d.append(pv);
+        }
         if (d.__direct) d.append(d.__direct);
         d.append(batchBox, waBox, bs, close);
         ov.append(d);
