@@ -243,7 +243,21 @@ function reviewOf(ev, r) {
 
 const escHTML = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // إيميل بهوية النادي: شعار، بطاقة الفعالية، وزر كبير لأي رابط تأكيد. (جداول + ستايل داخلي عشان يشتغل بكل برامج البريد)
-function emailHTML(text, ev) {
+// إلغاء الاشتراك بضغطة (List-Unsubscribe): يحسّن وصول الإيميل للوارد بدل السبام.
+const UNSUB_SECRET = () => process.env.MEMBER_SECRET || crypto.createHash("sha256").update("acc-unsub|" + (process.env.ADMIN_PUSH_PASSWORD || "acc-club")).digest("hex");
+const unsubToken = (email) => {
+  const e = normEmail(email);
+  return Buffer.from(e).toString("base64url") + "." + crypto.createHmac("sha256", UNSUB_SECRET()).update(e).digest("hex").slice(0, 16);
+};
+const unsubEmail = (tok) => {
+  const [b, sig] = String(tok || "").split(".");
+  if (!b || !sig) return null;
+  let e; try { e = normEmail(Buffer.from(b, "base64url").toString("utf8")); } catch (x) { return null; }
+  return crypto.createHmac("sha256", UNSUB_SECRET()).update(e).digest("hex").slice(0, 16) === sig ? e : null;
+};
+const UNSUB_URL = (email) => "https://accclubimamu.com/.netlify/functions/confirm?unsub=" + unsubToken(email);
+
+function emailHTML(text, ev, unsub) {
   const SITE = "https://accclubimamu.com";
   const btn = (url, label) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:22px auto"><tr><td bgcolor="#000878" style="border-radius:14px;background:#000878">
     <a href="${url}" style="display:inline-block;padding:15px 34px;font-family:Tahoma,Arial,sans-serif;font-size:17px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:14px">${label}</a></td></tr></table>`;
@@ -256,7 +270,7 @@ function emailHTML(text, ev) {
     const line = raw.trim();
     if (!line) { html += '<div style="height:12px;line-height:12px">&nbsp;</div>'; continue; }
     if (/^https:\/\/\S+$/.test(line)) {
-      const label = /confirm/.test(line) ? "✓ تأكيد الحضور" : /chat\.whatsapp/.test(line) ? "الانضمام لقروب الواتساب" : /maps/.test(line) ? "📍 موقع الفعالية" : "فتح الرابط";
+      const label = /confirm/.test(line) ? "تأكيد الحضور" : /chat\.whatsapp/.test(line) ? "الانضمام لقروب الواتساب" : /maps/.test(line) ? "موقع الفعالية" : "فتح الرابط";
       html += btn(escHTML(line), label);
       continue;
     }
@@ -287,7 +301,7 @@ function emailHTML(text, ev) {
       <br><a href="${SITE}" style="color:#1b2bb8;text-decoration:none;font-weight:bold">accclubimamu.com</a>
     </div></td></tr>
   </table>
-  <div style="font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#9a9fbd;margin-top:14px">وصلك هذا الإيميل لأنك سجّلت في فعالية لنادي المحاسبة.</div>
+  <div style="font-family:Tahoma,Arial,sans-serif;font-size:11.5px;color:#9a9fbd;margin-top:14px">وصلك هذا الإيميل لأنك سجّلت في فعالية لنادي المحاسبة.${unsub ? ` <a href="${unsub}" style="color:#9a9fbd">إيقاف رسائل النادي</a>` : ""}</div>
 </td></tr></table></body></html>`;
 }
 
@@ -299,6 +313,18 @@ exports.handler = async (event) => {
   connectLambda(event);
   const events = await loadEvents();
   const bySlug = (s) => events.find((e) => e.slug === String(s || "").trim().toLowerCase());
+
+  {
+    const uq = (event.queryStringParameters || {}).unsub;
+    if (uq) {
+      const e = unsubEmail(uq);
+      if (e) await getStore("email-unsub").set(keyOf(e), String(Date.now()));
+      if (event.httpMethod === "POST") return { statusCode: 200, body: "ok" };
+      const msg = e ? "تم إيقاف رسائل نادي المحاسبة لهذا الإيميل." : "الرابط غير صحيح.";
+      return { statusCode: 200, headers: { "Content-Type": "text/html; charset=utf-8" },
+        body: `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نادي المحاسبة</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#eef1f8;font-family:Tahoma,Arial,sans-serif"><div style="background:#fff;border-radius:20px;padding:32px 26px;max-width:380px;text-align:center;color:#000878"><h2 style="margin:10px 0">${msg}</h2><p style="color:#6a6f97;line-height:1.8">لو تبي ترجع توصلك رسائل الفعاليات تواصل معنا: hracc.imamu@gmail.com</p></div></body></html>` };
+    }
+  }
 
   if (event.httpMethod === "GET") {
     const qs = event.queryStringParameters || {};
@@ -402,14 +428,21 @@ exports.handler = async (event) => {
     let allowed;
     try { allowed = new Set((await registrants(ev)).map((r) => normEmail(r.email))); } catch (e) { return json(502, { error: "sheet_unavailable" }); }
     (await conf.list()).blobs.forEach(({ key }) => allowed.add(normEmail(key)));
-    const valid = messages.filter((m) => allowed.has(normEmail(m.to)) && String(m.text || "").trim());
+    const unsubStore = getStore("email-unsub");
+    const off = new Set((await Promise.all(messages.map(async (m) => ((await unsubStore.get(keyOf(m.to))) ? normEmail(m.to) : null)))).filter(Boolean));
+    const valid = messages.filter((m) => allowed.has(normEmail(m.to)) && !off.has(normEmail(m.to)) && String(m.text || "").trim());
     if (!valid.length) return json(400, { error: "no valid recipients" });
     const from = process.env.EMAIL_FROM || "الموارد البشرية - نادي المحاسبة <hr@accclubimamu.com>";
     const replyTo = process.env.EMAIL_REPLY_TO || "hracc.imamu@gmail.com";
     const payload = valid.map((m) => ({
       from, to: [normEmail(m.to)], reply_to: replyTo,
       subject: String(m.subject || "نادي المحاسبة").slice(0, 150),
-      text: String(m.text).slice(0, 5000), html: emailHTML(String(m.text).slice(0, 5000), ev),
+      text: String(m.text).slice(0, 5000) + "\n\nلإيقاف رسائل النادي: " + UNSUB_URL(m.to),
+      html: emailHTML(String(m.text).slice(0, 5000), ev, UNSUB_URL(m.to)),
+      headers: {
+        "List-Unsubscribe": `<${UNSUB_URL(m.to)}>, <mailto:${replyTo}?subject=unsubscribe>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
     }));
     const res = await fetch("https://api.resend.com/emails/batch", {
       method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" }, body: JSON.stringify(payload),
@@ -418,7 +451,7 @@ exports.handler = async (event) => {
     if (!res.ok) return json(502, { error: "send_failed", detail: out.message || out.name || res.status });
     const at = Date.now();
     await Promise.all(valid.map((m) => log.setJSON(keyOf(m.to), { at, kind: String(m.kind || "") })));
-    return json(200, { ok: true, sent: valid.length, skipped: messages.length - valid.length });
+    return json(200, { ok: true, sent: valid.length, skipped: messages.length - valid.length, unsubscribed: off.size });
   }
 
   if (action === "review-set") {

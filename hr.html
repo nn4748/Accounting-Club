@@ -105,6 +105,11 @@
     .dialog { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; }
     .dialog h3 { color: var(--ink); font-size: 16px; margin-bottom: 6px; }
     .dialog.preview { max-width: 620px; padding: 16px; }
+    .pick { margin-top: 10px; }
+    .pick-list { max-height: 240px; overflow: auto; border: 1px solid #e3e6f3; border-radius: 12px; margin-top: 8px; }
+    .pick-row { display: flex !important; align-items: center; gap: 8px; padding: 9px 12px; margin: 0 !important; border-bottom: 1px solid #f0f2f9; font-size: 13.5px; color: var(--ink) !important; cursor: pointer; }
+    .pick-row small { color: var(--muted); direction: ltr; }
+    .pick-row input { width: 18px; height: 18px; accent-color: var(--ink); }
     .pv-frame { width: 100%; height: 66vh; border: 0; border-radius: 12px; background: #eef1f8; }
     .dialog .hint { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; line-height: 1.7; }
     .dialog label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 6px; }
@@ -153,7 +158,7 @@
         <p id="evSub">متابعة تأكيد الحضور للفعاليات</p>
       </div>
       <div style="display:flex;align-items:center;gap:12px">
-        <a class="logout" href="/hr-members" style="text-decoration:none">🪪 بطاقات العضوية</a>
+        <a class="logout" href="/hr-members" style="text-decoration:none">بطاقات العضوية</a>
         <button class="logout" id="logoutBtn" type="button" hidden>خروج</button>
         <img src="/assets/club-white.webp" alt="نادي المحاسبة" width="714" height="252">
       </div>
@@ -175,15 +180,15 @@
       <div class="evtabs" id="eventTabs" role="tablist" aria-label="الفعاليات"></div>
       <div class="evbar">
         <span class="evstate" id="evState"></span>
-        <button class="btn btn-ghost" id="copyLinkBtn" type="button">🔗 نسخ رابط التأكيد</button>
+        <button class="btn btn-ghost" id="copyLinkBtn" type="button">نسخ رابط التأكيد</button>
       </div>
       <div class="kpis" id="kpis"></div>
       <div class="progress" id="progress"></div>
       <div class="toolbar">
         <input class="field" type="search" id="search" placeholder="ابحث بالاسم أو البريد أو الجوال">
-        <button class="btn btn-primary" id="remindBtn" type="button">✉️ إرسال تذكير</button>
-        <button class="btn btn-ghost" id="exportBtn" type="button">⬇ تصدير Excel</button>
-        <button class="btn btn-ghost" id="refreshBtn" type="button">⟳ تحديث</button>
+        <button class="btn btn-primary" id="remindBtn" type="button">إرسال تذكير</button>
+        <button class="btn btn-ghost" id="exportBtn" type="button">تصدير Excel</button>
+        <button class="btn btn-ghost" id="refreshBtn" type="button">تحديث</button>
       </div>
       <div class="table">
         <div class="thead"><span>الصورة</span><span>الاسم</span><span>التواصل</span><span>الحالة</span><span>الإجراءات</span></div>
@@ -203,7 +208,6 @@
       const API = "/.netlify/functions/confirm";
       let CONFIRM_URL = "https://accclubimamu.com/confirm";
       const CLUB_EMAIL = "hracc.imamu@gmail.com";
-      const BATCH = 20;
       let EVENT_LINE = "";
       let events = [];
       let current = null; // الفعالية المختارة {slug, name, when, place, partner, photo, status}
@@ -211,7 +215,7 @@
       $("year").textContent = new Date().getFullYear();
 
       const STATUS = {
-        approved: { label: "مؤكد ✓", cls: "s-approved" },
+        approved: { label: "مؤكد", cls: "s-approved" },
         pending: { label: "بانتظار مراجعة الصورة", cls: "s-pending" },
         rejected: { label: "صورة مرفوضة", cls: "s-rejected" },
         no_photo: { label: "أكّد بدون صورة", cls: "s-no_photo" },
@@ -268,6 +272,8 @@
         REASONS = [`الصورة ما تخص ${partner}`, `ما يبان اسم الفعالية (${ev.name})`, "الصورة لفعالية ثانية", "الصورة غير واضحة"];
         SUBJECT = {
           unconfirmed: `تذكير بتأكيد حضورك — ${ev.name}`,
+          all: `${ev.name} — نادي المحاسبة`,
+          pick: `${ev.name} — نادي المحاسبة`,
           rejected: `صورة تسجيلك في ${partner} — ${ev.name}`,
           approved: `تأكيد حضورك — ${ev.name}`,
         };
@@ -480,7 +486,7 @@
         const t = p.proofAt ? "رفع الصورة " + fmt(p.proofAt) : p.confirmedAt ? "أكّد " + fmt(p.confirmedAt) : "";
         if (t) st.append(el("div", "time", t));
         const rem = reminders[keyOf(p.email)];
-        if (rem && rem.at) st.append(el("div", "time", "✉️ آخر تذكير " + fmt(rem.at)));
+        if (rem && rem.at) st.append(el("div", "time", "آخر تذكير " + fmt(rem.at)));
 
         const acts = el("div", "acts");
         if (p.image) {
@@ -542,7 +548,10 @@
           return `${hi}\n\nشكرًا لتسجيلك في ${EVENT_LINE}.\n\nراجعنا صورة تسجيلك في ${current.partner || "الجهة المنظمة"} ولم تُقبل${p && p.note ? " (" + p.note + ")" : ""}. نرجو رفع صورة واضحة لرسالة التسجيل في ${current.partner || "الجهة المنظمة"} تظهر فيها اسم الفعالية من الرابط التالي:\n${CONFIRM_URL}\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
         }
         if (kind === "approved") {
-          return `${hi}\n\nتم تأكيد حضورك في ${EVENT_LINE}.\n\nنتشرف بحضورك 🌟\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
+          return `${hi}\n\nتم تأكيد حضورك في ${EVENT_LINE}.\n\nنتشرف بحضورك.\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
+        }
+        if (kind === "all" || kind === "pick") {
+          return `${hi}\n\nشكرًا لتسجيلك في ${EVENT_LINE}.\n\nإذا ما أكدت حضورك للحين، أكّده من الرابط التالي:\n${CONFIRM_URL}\n\nنتشرف بحضورك.\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
         }
         const ask = current.photo
           ? `نذكّرك بتأكيد حضورك وإرفاق صورة تسجيلك في ${current.partner || "الجهة المنظمة"}، لكي يظهر لك رابط قروب الفعالية:`
@@ -559,6 +568,7 @@
 
       // المجموعات الجاهزة للتذكير الجماعي.
       const GROUPS = [
+        ["all", "الكل", () => true],
         ["unconfirmed", "ما أكدوا", (p) => p.status === "unconfirmed" || p.status === "no_photo"],
         ["rejected", "صورهم مرفوضة", (p) => p.status === "rejected"],
         ["approved", "المؤكدين", (p) => p.status === "approved"],
@@ -574,14 +584,39 @@
         const subj = el("input", "field");
         const body = el("textarea");
         let recipients = [];
-
-        function refresh() {
-          recipients = single || people.filter(GROUPS.find((g) => g[0] === kind)[2]).filter((p) => RegisterChecks.isValidEmail(p.email));
+        // «اختيار أشخاص»: قائمة بحث وتحديد
+        const picked = new Set();
+        const pickBox = el("div", "pick");
+        const pickSearch = el("input", "field"); pickSearch.placeholder = "ابحث بالاسم أو الإيميل";
+        const pickList = el("div", "pick-list");
+        const pickCount = el("p", "hint");
+        pickBox.append(pickSearch, pickList, pickCount);
+        function drawPick() {
+          const q = pickSearch.value.trim().toLowerCase();
+          const list = people.filter((p) => RegisterChecks.isValidEmail(p.email) && (!q || (p.name + " " + p.email).toLowerCase().includes(q)));
+          pickList.replaceChildren(...list.slice(0, 200).map((p) => {
+            const row = el("label", "pick-row");
+            const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = picked.has(p.email);
+            cb.onchange = () => { cb.checked ? picked.add(p.email) : picked.delete(p.email); recipients = people.filter((x) => picked.has(x.email)); pickCount.textContent = `محدد: ${recipients.length}`; renderHint(); };
+            const t = el("span", "", (p.name || "—") + " · "); const e = el("small", "", p.email);
+            row.append(cb, t, e); return row;
+          }));
+          pickCount.textContent = `محدد: ${picked.size}`;
+        }
+        pickSearch.addEventListener("input", drawPick);
+        function renderHint() {
           hint.textContent = single
             ? single[0].email
             : emailEnabled
-              ? `${recipients.length} شخص — الإرسال المباشر يوصل لكل واحد رسالة باسمه من إيميل النادي.`
-              : `سيتم الإرسال إلى ${recipients.length} شخص (مخفيين عن بعض في نسخة BCC).`;
+              ? `${recipients.length} شخص — كل واحد يوصله إيميل باسمه من إيميل النادي.`
+              : `سيتم الإرسال إلى ${recipients.length} شخص.`;
+        }
+
+        function refresh() {
+          pickBox.hidden = single || kind !== "pick";
+          if (kind === "pick") { recipients = people.filter((x) => picked.has(x.email)); drawPick(); }
+          else recipients = single || people.filter(GROUPS.find((g) => g[0] === kind)[2]).filter((p) => RegisterChecks.isValidEmail(p.email));
+          renderHint();
           subj.value = SUBJECT[kind];
           body.value = template(kind, single && single[0]);
           seg.querySelectorAll("button").forEach((b) => b.classList.toggle("sel", b.dataset.k === kind));
@@ -593,6 +628,8 @@
             const b = btn(`${label} (${people.filter(fn).length})`, "", () => { kind = k; refresh(); });
             b.dataset.k = k; seg.append(b);
           });
+          const pb = btn("اختيار أشخاص", "", () => { kind = "pick"; refresh(); });
+          pb.dataset.k = "pick"; seg.append(pb);
         }
         const lblS = el("label", "", "العنوان"); const lblB = el("label", "", "نص الرسالة");
         const bs = el("div", "btns");
@@ -609,7 +646,7 @@
         };
         async function sendDirect(list, button) {
           if (!list.length) return toast("ما فيه أحد بهالمجموعة");
-          if (!confirm(`يرسل الإيميل الحين لـ ${list.length} شخص من إيميل النادي. متأكد؟`)) return;
+          if (!confirm(list.length === 1 ? `يرسل الإيميل الحين لـ ${list[0].name || list[0].email}. متأكد؟` : `يرسل الإيميل الحين لـ ${list.length} شخص من إيميل النادي. متأكد؟`)) return;
           button.disabled = true;
           let sent = 0, failed = "";
           for (let i = 0; i < list.length; i += 100) {
@@ -621,12 +658,12 @@
             part.forEach((p) => { reminders[keyOf(p.email)] = { at: Date.now(), kind }; });
           }
           button.disabled = false;
-          button.textContent = failed ? "✉️ إرسال مباشر من الموقع" : `✓ انرسل لـ ${sent}`;
+          button.textContent = failed ? "إرسال مباشر من الموقع" : `انرسل لـ ${sent}`;
           toast(failed ? "ما انرسل: " + failed : `تم الإرسال لـ ${sent} شخص`);
           render();
         }
         if (emailEnabled) {
-          const direct = btn("✉️ إرسال مباشر من الموقع", "btn-primary", () => sendDirect(recipients, direct));
+          const direct = btn("إرسال مباشر من الموقع", "btn-primary", () => sendDirect(recipients, direct));
           direct.style.width = "100%"; direct.style.marginTop = "12px";
           d.__direct = direct;
         }
@@ -644,23 +681,11 @@
             btn("نسخ الرسالة", "btn-ghost", () => copy(body.value, "تم نسخ الرسالة"))
           );
         }
-        // دفعات صغيرة عشان ما يصنّفها Gmail سبام.
-        const batchBox = el("div");
         const waBox = el("div");
         function renderSend() {
           if (single) return;
-          batchBox.replaceChildren();
           waBox.replaceChildren();
           if (!recipients.length) return;
-          batchBox.append(el("label", "", `${emailEnabled ? "أو " : ""}إيميل على دفعات (${BATCH} شخص بكل رسالة) — اضغط كل دفعة وأرسلها من Gmail:`));
-          const row = el("div", "seg");
-          for (let i = 0; i < recipients.length; i += BATCH) {
-            const part = recipients.slice(i, i + BATCH);
-            const b = btn(`دفعة ${i / BATCH + 1} (${i + 1}–${i + part.length})`, "", () => { gmail(part); b.classList.add("sel"); b.textContent = "✓ " + b.textContent.replace(/^✓ /, ""); });
-            row.append(b);
-          }
-          batchBox.append(row);
-
           const phones = recipients.filter((p) => p.phoneOk);
           if (!phones.length) return;
           let i = 0;
@@ -672,7 +697,7 @@
           });
           next.style.width = "100%";
           function update() {
-            next.textContent = i < phones.length ? `📱 أرسل لـ ${phones[i].name || phones[i].phone} (${i + 1} من ${phones.length})` : "✓ خلصت كل الأرقام";
+            next.textContent = i < phones.length ? `أرسل لـ ${phones[i].name || phones[i].phone} (${i + 1} من ${phones.length})` : "خلصت كل الأرقام";
             next.disabled = i >= phones.length;
           }
           update();
@@ -681,11 +706,11 @@
         const close = btn("إغلاق", "btn-ghost", () => ov.remove());
         close.style.width = "100%"; close.style.marginTop = "8px";
         d.append(title, hint);
-        if (!single) d.append(seg);
+        if (!single) d.append(seg, pickBox);
         d.append(lblS, subj, lblB, body);
         // معاينة شكل الإيميل قبل الإرسال
         if (emailEnabled) {
-          const pv = btn("👁 معاينة شكل الإيميل", "btn-ghost", async () => {
+          const pv = btn("معاينة شكل الإيميل", "btn-ghost", async () => {
             pv.disabled = true;
             const sample = single ? body.value : personal(recipients[0] || { name: "" });
             const { ok, data } = await call({ action: "preview-email", text: sample });
@@ -702,7 +727,7 @@
           d.append(pv);
         }
         if (d.__direct) d.append(d.__direct);
-        d.append(batchBox, waBox, bs, close);
+        d.append(waBox, bs, close);
         ov.append(d);
         ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
         document.body.append(ov);
