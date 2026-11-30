@@ -61,6 +61,9 @@ async function loadMembers() {
       dept, committee: fromRole ? clean(fromRole) : committee, role, leader: LEADER.test(role),
     });
   }
+  // أسماء خاصة على البطاقة فقط (الشيت يبقى بالاسم الأصلي).
+  const CARD_NAMES = { "4202": "الملكة نجلاء العنزان" };
+  list.forEach((m) => { if (CARD_NAMES[m.no]) m.name = CARD_NAMES[m.no]; });
   // عضو تجريبي لمراجعة Apple (ما يطلع بلوحة الموارد ولا ينرسل له إيميل).
   list.push({ no: "900001", name: "عضو تجريبي", nameEn: "Demo Member", email: "appreview@accclubimamu.com", dept: "إدارة الموارد البشرية", committee: "", role: "عضو", leader: false, demo: true });
   cache = { at: Date.now(), list };
