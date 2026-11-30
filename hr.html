@@ -624,7 +624,7 @@
         }
 
         if (!single) {
-          GROUPS.forEach(([k, label, fn]) => {
+          GROUPS.filter(([k]) => k !== "rejected" || (current && current.photo)).forEach(([k, label, fn]) => {
             const b = btn(`${label} (${people.filter(fn).length})`, "", () => { kind = k; refresh(); });
             b.dataset.k = k; seg.append(b);
           });
