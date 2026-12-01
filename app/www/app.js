@@ -367,6 +367,17 @@
     }
   }
 
+  // المتحدثون/الضيوف من عمود speakers: «الاسم | النبذة»، وسطر يبدأ بـ # عنوان مجموعة.
+  function speakersHtml(ev) {
+    const rows = String(ev.speakers || "").split(/\n+/).map((l) => l.split("|").map((x) => x.trim())).filter((r) => r[0]);
+    if (!rows.length) return "";
+    const grouped = rows.some((r) => /^#/.test(r[0]));
+    const title = grouped ? "" : `<h3 class="sp-title">${/جلسة|سياق/.test(ev.name) ? "ضيوف الجلسة" : rows.length > 1 ? "المتحدثون" : "المتحدث"}</h3>`;
+    return `<div class="speakers">${title}${rows.map(([n, role]) => /^#/.test(n)
+      ? `<h3 class="sp-title">${esc(n.replace(/^#+\s*/, ""))}</h3>`
+      : `<div class="sp-item"><b>${esc(n)}</b>${role ? `<small>${esc(role)}</small>` : ""}</div>`).join("")}</div>`;
+  }
+
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ev]");
     if (!b) return;
@@ -388,6 +399,7 @@
           ${cleanLoc(ev.location) ? `<div class="info-row"><span class="i">${I.pin}</span><div>${esc(cleanLoc(ev.location))}</div></div>` : ""}
         </div>
         ${ev.description ? `<p class="desc">${esc(ev.description)}</p>` : ""}
+        ${speakersHtml(ev)}
         <div class="actions">
           ${action}
           ${remindBtn(ev)}

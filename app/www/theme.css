@@ -416,3 +416,10 @@ body {
 .event.has-img .event-meta { color: var(--muted); }
 .event.has-img .go { color: var(--ink-3); background: var(--sky-soft); border-color: transparent; }
 .event-img { overflow: hidden; }
+
+/* المتحدثون */
+.speakers { display: grid; gap: 8px; }
+.sp-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 6px 2px 0; }
+.sp-item { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-1); border-inline-start: 4px solid var(--ink); }
+.sp-item b { display: block; font-size: 15px; color: var(--text); }
+.sp-item small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
