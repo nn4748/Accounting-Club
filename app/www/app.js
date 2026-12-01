@@ -323,9 +323,10 @@
 
   function eventCard(ev, i) {
     const st = stateOf(ev);
-    const pic = ev.image ? `<img src="${esc(img(ev.image))}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    // الصورة كاملة بدون قص (مع خلفية مموّهة من نفس الصورة تعبّي الفراغ)
+    const pic = ev.image ? `<img class="ev-bg" src="${esc(img(ev.image))}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img class="ev-fg" src="${esc(img(ev.image))}" alt="" loading="lazy" onerror="this.remove()">` : "";
     return `
-      <button class="card event press" data-ev="${i}">
+      <button class="card event press ${ev.image ? "has-img" : ""}" data-ev="${i}">
         <div class="event-img"><div class="ph"><img src="assets/club-mark-white.webp" alt=""></div>${pic}</div>
         <div class="event-body">
           <h3>${esc(ev.name)}</h3>
@@ -378,7 +379,7 @@
       ? `<button class="btn primary" data-reg>سجّل الآن</button>`
       : `<button class="btn" disabled style="background:#e9ebf2;color:#6b6f86">${STATE_LABEL[st]}</button>`;
     openSheet(`
-      <div class="sheet-hero contain"><div class="ph"><img src="assets/club-mark-white.webp" alt=""></div>${ev.image ? `<img src="${esc(img(ev.image))}" alt="" data-zoom onerror="this.remove()">` : ""}</div>
+      ${ev.image ? `<div class="sheet-hero ev-hero"><img src="${esc(img(ev.image))}" alt="" data-zoom onerror="this.parentNode.classList.add('noimg');this.remove()"></div>` : `<div class="sheet-hero contain"><div class="ph"><img src="assets/club-mark-white.webp" alt=""></div></div>`}
       <div class="sheet-content">
         <span><span class="chip ${st}">${STATE_LABEL[st] || STATE_LABEL.open}</span></span>
         <h2>${esc(ev.name)}</h2>
@@ -390,7 +391,7 @@
         <div class="actions">
           ${action}
           ${remindBtn(ev)}
-          ${ev.map || ev.whatsapp ? `<div class="actions-2">
+          ${done && (ev.map || ev.whatsapp) ? `<div class="actions-2">
             ${ev.map ? `<button class="btn ghost" data-url="${esc(ev.map)}">موقع الفعالية</button>` : ""}
             ${ev.whatsapp ? `<button class="btn ghost" data-url="${esc(ev.whatsapp)}">قروب الواتساب</button>` : ""}
           </div>` : ""}

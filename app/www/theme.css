@@ -398,3 +398,21 @@ body {
 .code-links .link[disabled] { color: var(--muted); opacity: .8; }
 /* العنوان الثابت فوق: خلفية أوضح وقت التمرير عشان ما يتداخل مع المحتوى */
 .screen.scrolled:not(#tab-home) .bar { background: rgba(243, 245, 251, .95); border-bottom-color: rgba(0, 8, 120, .08); }
+
+/* صور الفعاليات كاملة بدون قص */
+.event-img .ev-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.2); transform: scale(1.2); opacity: .9; }
+.event-img .ev-fg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.sheet-hero.ev-hero { aspect-ratio: auto; background: #0a1470; }
+.sheet-hero.ev-hero::after { display: none; }
+.sheet-hero.ev-hero img { width: 100%; height: auto; display: block; object-fit: initial; }
+.sheet-hero.ev-hero.noimg { aspect-ratio: 16 / 9; }
+.sheet-hero.ev-hero ~ .sheet-content { padding-top: 16px; }
+
+/* فعالية لها بوستر: الصورة كاملة فوق، والكلام تحتها (ما يغطي البوستر) */
+.event.has-img .event-img { aspect-ratio: 16 / 9; }
+.event.has-img .event-img::after { display: none; }
+.event.has-img .event-body { position: static; color: var(--text); padding: 14px 16px 16px; }
+.event.has-img .event-body h3 { color: var(--text); text-shadow: none; font-size: 18px; }
+.event.has-img .event-meta { color: var(--muted); }
+.event.has-img .go { color: var(--ink-3); background: var(--sky-soft); border-color: transparent; }
+.event-img { overflow: hidden; }
