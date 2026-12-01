@@ -710,10 +710,8 @@ a.register-btn--soon{
   .membership h2{color:var(--white);}
   .membership p.section-copy{color:rgba(255,255,255,.75);margin-bottom:36px;}
   .org-chart-img{
-    max-width:100%;height:auto;display:block;margin:0 auto;border-radius:18px;
+    max-width:100%;height:auto;display:block;margin:0 auto;
   }
-  .org-chart-link{display:block;cursor:zoom-in;}
-  .org-chart-hint{margin-top:14px;font-size:13px;color:rgba(255,255,255,.65);}
 
   /* ============ CONTACT / FOOTER ============ */
   .contact{padding:120px 0 4px;background:var(--paper);}
