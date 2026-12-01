@@ -250,6 +250,8 @@
       .bn-speakers { grid-template-columns: repeat(4, 1fr); }
     }
     .sp-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .sp-group { color: #000878; font-weight: 800; font-size: 17px; text-align: center; margin: 8px 0 2px; }
+    .sp-group:first-child { margin-top: 0; }
     .sp-item { display: block; text-decoration: none; text-align: center; background: #f4f6fd; border-radius: 14px; padding: 14px 16px; border-right: 4px solid #000878; }
     .sp-item b { display: block; color: #000878; font-weight: 800; font-size: 16px; }
     .sp-item small { display: block; color: #4a4e78; font-size: 13px; margin-top: 4px; line-height: 1.6; }
@@ -1158,7 +1160,13 @@
       const plain = rows.every(r => !/^https?:\/\//.test(r[3] || ""));
       list.className = plain ? "sp-list" : "bn-speakers";
       if (plain) {
+        // سطر يبدأ بـ # = عنوان مجموعة (مثل «# المحاور» و«# الضيوف»).
+        const grouped = rows.some(r => /^#/.test(r[0]));
         rows.forEach(([name, role, link]) => {
+          if (/^#/.test(name)) {
+            const h = document.createElement("div"); h.className = "sp-group"; h.textContent = name.replace(/^#+\s*/, "");
+            list.appendChild(h); return;
+          }
           const item = document.createElement(/^https?:\/\//.test(link || "") ? "a" : "div");
           item.className = "sp-item";
           if (item.tagName === "A") { item.href = link; item.target = "_blank"; item.rel = "noopener"; }
@@ -1166,7 +1174,9 @@
           if (role) { const r = document.createElement("small"); r.textContent = role; item.appendChild(r); }
           list.appendChild(item);
         });
-        document.getElementById("sheetSpeakersTitle").textContent = /جلسة/.test(eventData.name) ? "ضيوف الجلسة" : rows.length > 1 ? "المتحدثون" : "المتحدث";
+        const title = document.getElementById("sheetSpeakersTitle");
+        title.textContent = grouped ? "" : /جلسة/.test(eventData.name) ? "ضيوف الجلسة" : rows.length > 1 ? "المتحدثون" : "المتحدث";
+        title.hidden = grouped;
         document.getElementById("sheetSpeakers").style.display = "block";
         return;
       }
