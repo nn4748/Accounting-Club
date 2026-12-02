@@ -95,6 +95,9 @@
   .viewer img { width: auto; max-width: 100%; max-height: calc(100vh - var(--st) - var(--sb) - 80px); }
 
   .fc { height: 380px; }
+
+  /* الهيكل التنظيمي: ما يتمدد لعرض الشاشة كله */
+  .org { max-width: 820px; margin-inline: auto; }
 }
 
 /* آيفون بالعرض: الشاشة قصيرة، نصغّر البطل */
