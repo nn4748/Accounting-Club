@@ -31,6 +31,7 @@
 ## ٣-د. إصدار 1.3 (build 7) — كل الشاشات
 - `TARGETED_DEVICE_FAMILY = "1,2"` + اتجاهات الآيباد + شيل `UIRequiresFullScreen`.
 - `www/screens.css`: الهامش الجانبي صار متغيّر `--gx`. من عرض 700px وفوق: المحتوى بعمود بالنص (أقصى 1080px)، القوائم أعمدة، التفاصيل بطاقة عائمة بالنص، شريط التبويبات بالنص، ومؤشر وتأثير مرور للماوس. الآيفون الطولي ما تغيّر.
+- iPhone Duo: مجرّب مقفول ومفتوح ونص مفتوح. مؤشر التبويبات يعيد مكانه بـ ResizeObserver لما يتغير المقاس. الأزرار القريبة من الحافة تحترم safe area.
 - صور الآيباد ١٣ إنش (2064×2752) في `app/store/screenshots-ipad-13`.
 - الماك: App Store Connect ← Pricing and Availability ← iPhone and iPad Apps on Apple Silicon Macs.
 

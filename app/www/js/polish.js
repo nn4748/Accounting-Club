@@ -50,6 +50,8 @@
     };
     new MutationObserver(place).observe(container, { subtree: true, attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", place);
+    // لما الشاشة يتغير مقاسها (iPhone Duo، الآيباد، نافذة الماك) نعيد مكان المؤشر بعد ما يستقر الشكل
+    if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(place)).observe(container);
     requestAnimationFrame(place); setTimeout(place, 300);
   }
 
