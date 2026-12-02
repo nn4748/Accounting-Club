@@ -25,11 +25,19 @@
 - البيانات الحيّة: الفعاليات من Apps Script `…/exec` (نفس `API_URL` في `js/home.js`)، والقادمة من شيت CSV `1OSnNAbCPm22…`.
 - Plugins: App, Browser (SFSafariViewController), Haptics, LocalNotifications (تذكير قبل الفعالية بيوم وبساعة), SplashScreen, StatusBar. (شلنا PushNotifications.)
 - الأيقونة: خلفية بيضاء وشعار كحلي (`AppIcon-512@2x.png`).
-- آيفون فقط، عمودي، arm64، `ITSAppUsesNonExemptEncryption = NO`.
+- آيفون + آيباد (ويشتغل على ماك Apple Silicon كتطبيق آيباد)، arm64، `ITSAppUsesNonExemptEncryption = NO`.
+- الاتجاهات: الآيفون طولي وعرضي، الآيباد كل الاتجاهات، بدون `UIRequiresFullScreen` (تقسيم الشاشة ونوافذ الماك).
+
+## ٣-د. إصدار 1.3 (build 8) — كل الشاشات
+- `TARGETED_DEVICE_FAMILY = "1,2"` + اتجاهات الآيباد + شيل `UIRequiresFullScreen`.
+- `www/screens.css`: الهامش الجانبي صار متغيّر `--gx`. من عرض 700px وفوق: المحتوى بعمود بالنص (أقصى 1080px)، القوائم أعمدة، التفاصيل بطاقة عائمة بالنص، شريط التبويبات بالنص، ومؤشر وتأثير مرور للماوس. الآيفون الطولي ما تغيّر.
+- iPhone Duo: مجرّب مقفول ومفتوح ونص مفتوح. مؤشر التبويبات يعيد مكانه بـ ResizeObserver لما يتغير المقاس. الأزرار القريبة من الحافة تحترم safe area.
+- صور الآيباد ١٣ إنش (2064×2752) في `app/store/screenshots-ipad-13`.
+- الماك: App Store Connect ← Pricing and Availability ← iPhone and iPad Apps on Apple Silicon Macs.
 
 ## ٣-ج. build 6 (جاهز بالكود، ما انرفع)
 - بطاقتي: رقم العضوية ← رمز ٦ أرقام يوصل لإيميل العضو (Resend) ← البطاقة. `members.js`: `send-code` / `verify-code` (صلاحية ١٠ دقائق، ٥ محاولات، إعادة إرسال بعد ٦٠ ث). العضو التجريبي 900001 رمزه الثابت **246810**.
-- `lookup` القديم (رقم بدون رمز) باقي عشان build 5 — **يُقفل بعد ما ينزل build 6 بالمتجر**.
+- `lookup` القديم (رقم بدون رمز): **مقفول** (يرد 410 `update_app`) بعد ما نزل build 6.
 - QR المكبّر أسود على أبيض مع هامش. العنوان الثابت أوضح وقت التمرير. الحاسبات ما تقبل السالب (إلا صافي الربح). تكبير الهيكلة بإصبعين/نقرتين.
 
 ## ٣-ب. إصدار 1.1 (build 5) — رد على رفض 4.2 (Minimum Functionality)

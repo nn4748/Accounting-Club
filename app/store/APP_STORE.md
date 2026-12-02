@@ -28,7 +28,7 @@
    - Bundle ID: `com.accclubimamu.app`
    - SKU: `accclub-ios-1`
 2. انسخي النصوص اللي تحت في صفحة التطبيق.
-3. ارفعي الصور من مجلد `app/store/screenshots` (مقاس 6.9 إنش: 1320×2868).
+3. ارفعي الصور من مجلد `app/store/screenshots` (مقاس 6.9 إنش: 1320×2868)، وصور الآيباد من `app/store/screenshots-ipad-13` (مقاس 13 إنش: 2064×2752).
 4. اختاري النسخة (Build) اللي رفعتيها من Xcode.
 5. **Add for Review ← Submit**.
 
