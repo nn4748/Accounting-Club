@@ -96,6 +96,7 @@
         <input class="field" type="search" id="search" placeholder="ابحث بالاسم أو رقم العضوية أو الإيميل">
         <button class="btn btn-primary" id="sendSel" type="button" disabled>إرسال للمحددين</button>
         <button class="btn btn-ghost" id="sendUnsent" type="button">إرسال لكل اللي ما وصلتهم</button>
+        <button class="btn btn-ghost" id="gmailNext" type="button">الباقي من Gmail (واحد واحد)</button>
         <button class="btn btn-ghost" id="refresh" type="button">⟳ تحديث</button>
       </div>
       <div class="table">
@@ -166,15 +167,35 @@
           const acts = el("div", "acts");
           const open = el("a", "btn btn-ghost", "عرض البطاقة"); open.href = "/m/" + m.token; open.target = "_blank"; open.rel = "noopener";
           const send = el("button", "btn btn-ghost", m.sentAt ? "إعادة إرسال" : "إرسال"); send.type = "button"; send.onclick = () => confirmSend([m.no], { force: !!m.sentAt });
+          const gm = el("button", "btn btn-ghost", "Gmail"); gm.type = "button"; gm.hidden = !m.email || !!m.sentAt;
+          gm.title = "إرسال البطاقة من Gmail (بدون رصيد Resend)"; gm.onclick = () => gmailCard(m);
           const tog = el("button", "btn btn-ghost", m.active ? "إيقاف" : "تفعيل"); tog.type = "button";
           tog.onclick = async () => { const { ok } = await call({ action: "set-active", no: m.no, active: !m.active }); if (ok) { m.active = !m.active; render(); toast(m.active ? "تم التفعيل" : "تم إيقاف العضوية"); } };
-          acts.append(open, send, tog);
+          acts.append(open, send, gm, tog);
           r.append(c1, el("span", "sw " + (m.leader ? "dark" : "light")), who, unit, st, acts);
           return r;
         }));
         upd();
       }
       function upd() { $("sendSel").disabled = !sel.size; $("sendSel").textContent = sel.size ? `إرسال للمحددين (${sel.size})` : "إرسال للمحددين"; }
+      // إرسال من Gmail: يفتح رسالة جاهزة باسم العضو وروابط بطاقته، وبعدها نسجّلها «أُرسلت».
+      function gmailText(m) {
+        const page = location.origin + "/m/" + m.token, pass = location.origin + "/.netlify/functions/members?pass=" + m.token;
+        return `مرحبًا ${m.name.split(" ")[0]}،\n\nبطاقة عضويتك في نادي المحاسبة جاهزة.\n\nأضفها إلى Apple Wallet (من الآيفون):\n${pass}\n\nأو افتح بطاقتك:\n${page}\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
+      }
+      function gmailCard(m, after) {
+        window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(m.email)}&su=${encodeURIComponent("بطاقة عضويتك في نادي المحاسبة")}&body=${encodeURIComponent(gmailText(m))}`, "_blank", "noopener");
+        setTimeout(async () => {
+          if (!confirm(`أرسلتي البطاقة لـ ${m.name} من Gmail؟\n(اضغطي «موافق» بعد ما تضغطين «إرسال» في Gmail)`)) return;
+          const { ok } = await call({ action: "mark-sent", no: m.no });
+          if (ok) { m.sentAt = Date.now(); m.failed = null; render(); toast("تم تسجيلها: أُرسلت"); if (after) after(); }
+        }, 600);
+      }
+      function gmailQueue() {
+        const q = members.filter((m) => !m.sentAt && m.email && m.active);
+        if (!q.length) return toast("كل الأعضاء وصلتهم بطاقاتهم");
+        gmailCard(q[0], () => { const left = members.filter((m) => !m.sentAt && m.email && m.active).length; if (left) toast(`باقي ${left} — اضغطي الزر مرة ثانية للي بعده`); });
+      }
       function confirmSend(nos, opts) {
         const force = !!(opts && opts.force);
         const pick = members.filter((m) => nos.includes(m.no));
@@ -212,6 +233,7 @@
       $("all").onchange = () => { visible().forEach((m) => ($("all").checked ? sel.add(m.no) : sel.delete(m.no))); render(); };
       $("sendSel").onclick = () => confirmSend([...sel]);
       $("sendUnsent").onclick = () => { const n = members.filter((m) => !m.sentAt && m.active && m.email).map((m) => m.no); if (n.length) confirmSend(n); else toast("كل الأعضاء وصلتهم بطاقاتهم"); };
+      $("gmailNext").onclick = gmailQueue;
       $("refresh").onclick = load;
       $("keyUpload").onclick = async () => {
         const f = $("keyFile").files && $("keyFile").files[0];

@@ -393,5 +393,14 @@ exports.handler = async (event) => {
     return json(200, Object.assign({ ok: true }, base, { sent: batch.length, remaining: pending.length - batch.length, done: pending.length === batch.length, quota: await quota.status() }));
   }
 
+  // تسجيل إرسال يدوي (من Gmail) عشان ما تنرسل البطاقة مرة ثانية من الموقع.
+  if (body.action === "mark-sent") {
+    const m = members.find((x) => x.no === String(body.no));
+    if (!m) return json(404, { error: "not_found" });
+    await sent.set(m.no, String(Date.now()));
+    await getStore("members-failed").delete(m.no);
+    return json(200, { ok: true });
+  }
+
   return json(400, { error: "unknown action" });
 };
