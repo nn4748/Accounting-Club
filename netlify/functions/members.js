@@ -5,6 +5,7 @@
 // الرمز = رقم العضوية + توقيع سري، عشان ما أحد يقدر يخمّن بطاقة غيره.
 // المفتاح الخاص للتوقيع: متغير PASS_KEY_PEM_B64 في Netlify (أو ملف مرفوع من /hr-members).
 const crypto = require("crypto");
+const quota = require("../lib/email-quota");
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 const SHEET = "1rsmJRtDDdZHWwssFYTG6wmKiOSdVw0irFXE8i3gjC90";
@@ -265,6 +266,7 @@ exports.handler = async (event) => {
       if (!key) return json(503, { error: "email_not_configured" });
       const old = await codes.get(no, { type: "json" });
       if (old && Date.now() - old.sentAt < 60e3) return json(429, { error: "wait", masked: mask(m.email), retryIn: Math.ceil((60e3 - (Date.now() - old.sentAt)) / 1000) });
+      if ((await quota.available("otp")) < 1) return json(429, { error: "quota", message: "وصلنا الحد اليومي لإرسال الإيميلات، جرّب بعد ساعات." });
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
       await codes.setJSON(no, { hash: crypto.createHash("sha256").update(no + ":" + code).digest("hex"), exp: Date.now() + 10 * 60e3, tries: 0, sentAt: Date.now() });
       const first = escHTML(m.name.split(" ")[0]);
@@ -283,7 +285,13 @@ exports.handler = async (event) => {
   <p style="font-size:13px;color:#6a6f97">نادي المحاسبة — جامعة الإمام محمد بن سعود الإسلامية</p></div>`,
         }),
       });
-      if (!res.ok) return json(502, { error: "send_failed" });
+      if (!res.ok) {
+        const out = await res.json().catch(() => ({}));
+        await codes.delete(no); // الرمز ما وصل، فما نحسبه ولا نخليه يمنع إعادة الطلب
+        if (quota.isQuotaError(res.status, out)) { await quota.block(out.message); return json(429, { error: "quota", message: "وصلنا الحد اليومي لإرسال الإيميلات، جرّب بعد ساعات." }); }
+        return json(502, { error: "send_failed" });
+      }
+      await quota.record(1);
       return json(200, { ok: true, masked: mask(m.email) });
     }
 
@@ -321,7 +329,9 @@ exports.handler = async (event) => {
     const out = await Promise.all(members.map(async (m) => Object.assign(publicOf(m, await isActive(m.no)), {
       email: m.email, token: tokenOf(m.no), sentAt: Number(await sent.get(m.no)) || null,
     })));
-    return json(200, { members: out, wallet: passReady(), walletEnv: walletEnvNames(), email: !!process.env.RESEND_API_KEY });
+    const failed = getStore("members-failed");
+    await Promise.all(out.map(async (o) => { const f = await failed.get(o.no, { type: "json" }); if (f && !o.sentAt) o.failed = f; }));
+    return json(200, { members: out, wallet: passReady(), walletEnv: walletEnvNames(), email: !!process.env.RESEND_API_KEY, quota: await quota.status() });
   }
 
   if (body.action === "upload-key") {
@@ -343,20 +353,44 @@ exports.handler = async (event) => {
     return json(200, { ok: true });
   }
 
+  // إرسال البطاقات: كل طلب يرسل دفعة (حد أقصى 50) من اللي ما وصلتهم، ضمن الحد اليومي،
+  // ويحفظ حالة كل عضو (وصلت / فشلت). الصفحة تكرر الطلب لين يخلص الباقي أو يخلص الحد.
   if (body.action === "send") {
     const key = process.env.RESEND_API_KEY;
     if (!key) return json(400, { error: "email_not_configured" });
     const nos = new Set((Array.isArray(body.nos) ? body.nos : []).map(String));
-    const targets = members.filter((m) => nos.has(m.no) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)).slice(0, 100);
-    if (!targets.length) return json(400, { error: "no_recipients" });
+    const force = body.force === true; // «إعادة إرسال» لعضو معيّن فقط
+    const failedStore = getStore("members-failed");
+    const valid = members.filter((m) => nos.has(m.no) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email));
+    const noEmail = nos.size - valid.length;
+    const already = new Set();
+    if (!force) await Promise.all(valid.map(async (m) => { if (await sent.get(m.no)) already.add(m.no); }));
+    const pending = valid.filter((m) => !already.has(m.no));
+    const q0 = await quota.status();
+    const base = { sent: 0, skippedSent: already.size, noEmail, remaining: pending.length, quota: q0 };
+    if (!pending.length) return json(200, Object.assign({ ok: true, done: true }, base));
+    const room = Math.min(50, q0.bulkLeft);
+    if (room < 1) return json(429, Object.assign({ error: "quota", message: quota.QUOTA_MSG }, base));
+    const batch = pending.slice(0, room);
     const from = process.env.EMAIL_FROM || "الموارد البشرية - نادي المحاسبة <hr@accclubimamu.com>";
-    const payload = targets.map((m) => Object.assign({ from, to: [m.email], reply_to: process.env.EMAIL_REPLY_TO || "hracc.imamu@gmail.com", subject: "بطاقة عضويتك في نادي المحاسبة 🪪" }, cardEmail(m)));
+    const payload = batch.map((m) => Object.assign({ from, to: [m.email], reply_to: process.env.EMAIL_REPLY_TO || "hracc.imamu@gmail.com", subject: "بطاقة عضويتك في نادي المحاسبة" }, cardEmail(m)));
     const res = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) return json(502, { error: "send_failed", detail: out.message || res.status });
+    if (!res.ok) {
+      // دفعة Resend تنقبل كلها أو تنرفض كلها، فما فيه أحد وصله شي من هالدفعة.
+      if (quota.isQuotaError(res.status, out)) {
+        await quota.block(out.message);
+        return json(429, Object.assign({ error: "quota", message: quota.QUOTA_MSG }, base, { quota: await quota.status() }));
+      }
+      const at = Date.now(), why = String(out.message || out.name || res.status).slice(0, 200);
+      await Promise.all(batch.map((m) => failedStore.setJSON(m.no, { at, error: why })));
+      return json(502, Object.assign({ error: "send_failed", detail: why }, base));
+    }
+    const ids = (out && Array.isArray(out.data)) ? out.data : [];
     const at = String(Date.now());
-    await Promise.all(targets.map((m) => sent.set(m.no, at)));
-    return json(200, { ok: true, sent: targets.length });
+    await Promise.all(batch.map(async (m, i) => { await sent.set(m.no, at); await failedStore.delete(m.no); if (ids[i] && ids[i].id) await getStore("members-sent-ids").set(m.no, ids[i].id); }));
+    await quota.record(batch.length);
+    return json(200, Object.assign({ ok: true }, base, { sent: batch.length, remaining: pending.length - batch.length, done: pending.length === batch.length, quota: await quota.status() }));
   }
 
   return json(400, { error: "unknown action" });

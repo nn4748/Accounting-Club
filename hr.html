@@ -655,11 +655,15 @@
             const { ok, data } = await call({ action: "send-email", messages: part.map((p) => ({ to: p.email, subject: subj.value, text: single ? body.value : personal(p), kind })) });
             if (!ok) { failed = data.detail || data.error || "خطأ"; break; }
             sent += data.sent || 0;
-            part.forEach((p) => { reminders[keyOf(p.email)] = { at: Date.now(), kind }; });
+            // نعلّم بس اللي انرسل لهم فعلًا
+            const got = new Set(data.sentTo || []);
+            part.forEach((p) => { if (got.has(String(p.email).trim().toLowerCase())) reminders[keyOf(p.email)] = { at: Date.now(), kind }; });
+            if (data.limited) { failed = `وصلنا الحد اليومي: انرسل لـ ${sent} وباقي ${list.length - sent} ما انرسل لهم.`; break; }
           }
           button.disabled = false;
           button.textContent = failed ? "إرسال مباشر من الموقع" : `انرسل لـ ${sent}`;
-          toast(failed ? "ما انرسل: " + failed : `تم الإرسال لـ ${sent} شخص`);
+          if (failed) alert(sent ? `انرسل لـ ${sent} من ${list.length}.\n${failed}` : "ما انرسل شي.\n" + failed);
+          else toast(`تم الإرسال لـ ${sent} شخص`);
           render();
         }
         if (emailEnabled) {
