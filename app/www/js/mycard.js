@@ -1,6 +1,6 @@
 /* =========================================================
    تبويب «بطاقتي»: بطاقة العضوية + Apple Wallet + فعالياتي + ساعاتي
-   الدخول برقم العضوية + رمز تحقق يوصل لإيميل العضو المسجّل بالنادي،
+   الدخول برقم العضوية فقط،
    والبطاقة تنحفظ على الجهاز فتنعرض بدون إنترنت.
    ========================================================= */
 (function () {
@@ -44,15 +44,14 @@
       const err = $("#mcErr"), btn = $("#mcBtn");
       const fail = (m) => { err.textContent = m; err.hidden = false; notify("WARNING"); btn.disabled = false; btn.textContent = "عرض بطاقتي"; };
       if (!no) return fail("اكتب رقم عضويتك.");
-      btn.disabled = true; btn.textContent = "جارِ الإرسال...";
+      btn.disabled = true; btn.textContent = "جارِ التحقق...";
       try {
-        const res = await post({ action: "send-code", no });
+        // برقم العضوية فقط (بدون رمز تحقق)
+        const res = await post({ action: "lookup", no });
         const d = await res.json().catch(() => ({}));
         if (res.status === 404) return fail("ما لقينا عضوية بهالرقم. تأكد من الرقم وحاول مرة ثانية.");
-        if (d.error === "no_email") return fail("ما عندنا إيميل مسجّل لهالعضوية، تواصل مع الموارد البشرية.");
-        if (d.error === "quota") return fail("ضغط على الإرسال اليوم، جرّب بعد ساعات. لو تحتاجها ضروري تواصل مع الموارد البشرية.");
-        if (res.ok || d.error === "wait") return codeView(no, d.masked, d.retryIn || 60);
-        fail("تعذّر إرسال الرمز، حاول بعد شوي.");
+        if (res.ok && d.found) { store.set("member", d); notify(); return cardView(d); }
+        fail("تعذّر التحقق، حاول بعد شوي.");
       } catch (x) { fail("تعذّر الاتصال، تأكد من الإنترنت."); }
     });
     bindExtras();

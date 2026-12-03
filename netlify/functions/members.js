@@ -311,9 +311,16 @@ exports.handler = async (event) => {
     return json(200, Object.assign({ found: true, token: tokenOf(m.no), wallet: passReady() }, publicOf(m, await isActive(m.no))));
   }
 
-  // البحث القديم (build 5) برقم العضوية بدون رمز: مقفول بعد ما نزل build 6 بالمتجر.
-  // يرد بخطأ واضح عشان النسخ القديمة تطلب من العضو يحدّث التطبيق.
-  if (body.action === "lookup") return json(410, { error: "update_app" });
+  // «بطاقتي» برقم العضوية فقط (بدون رمز تحقق) — بطلب النادي. يشتغل لكل نسخ التطبيق.
+  if (body.action === "lookup") {
+    const no = String(body.no || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+    if (!no) return json(400, { error: "missing" });
+    let list;
+    try { list = await loadMembers(); } catch (e) { return json(502, { error: "sheet_unavailable" }); }
+    const m = list.find((x) => x.no === no);
+    if (!m) return json(404, { error: "not_found" });
+    return json(200, Object.assign({ found: true, token: tokenOf(m.no), wallet: passReady() }, publicOf(m, await isActive(m.no))));
+  }
   // نفس كلمات مرور لوحة الموارد.
   const given = String(body.password || "").trim();
   const ok = given && (crypto.createHash("sha256").update(given).digest("hex") === "3f3f87010a960eed02a37345d4e8cc61c841db4d0fbb93cdca59aa8e118f2951"

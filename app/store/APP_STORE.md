@@ -141,7 +141,13 @@ Only external links (social accounts, event map / WhatsApp group) open in an in-
 - تحسينات على الحاسبات المالية
 ```
 
-## ⚠️ من build 6: بطاقتي تحتاج رمز تحقق
+## ✅ من build 9: بطاقتي برقم العضوية فقط (بدون رمز)
+في Notes يكفي:
+```
+To try the membership card: open the "My Card" tab and enter the demo membership number 900001.
+```
+
+## (قديم) build 6–8: بطاقتي كانت تحتاج رمز تحقق
 في Notes بدّلي سطر الرقم التجريبي بهذا:
 ```
 To try the membership card: open the "My Card" tab, enter the demo membership number 900001, tap "عرض بطاقتي" (Show my card), then enter the demo verification code 246810. Real members receive a one-time code by email.
