@@ -50,6 +50,7 @@
         const d = await res.json().catch(() => ({}));
         if (res.status === 404) return fail("ما لقينا عضوية بهالرقم. تأكد من الرقم وحاول مرة ثانية.");
         if (d.error === "no_email") return fail("ما عندنا إيميل مسجّل لهالعضوية، تواصل مع الموارد البشرية.");
+        if (d.error === "quota") return fail("ضغط على الإرسال اليوم، جرّب بعد ساعات. لو تحتاجها ضروري تواصل مع الموارد البشرية.");
         if (res.ok || d.error === "wait") return codeView(no, d.masked, d.retryIn || 60);
         fail("تعذّر إرسال الرمز، حاول بعد شوي.");
       } catch (x) { fail("تعذّر الاتصال، تأكد من الإنترنت."); }

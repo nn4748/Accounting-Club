@@ -10,6 +10,7 @@
 //   hr-events, hr-list, review-set, send-email
 // روابط القروب محفوظة بالخادم، وما تنكشف للصفحة إلا بعد الخطوات.
 const crypto = require("crypto");
+const quota = require("../lib/email-quota");
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 const EVENTS_SHEET = "1M0VZlDs8J5FWIFc1OTWRYbMfpCX82hzaQpk4jTr2QuU";
@@ -432,6 +433,11 @@ exports.handler = async (event) => {
     const off = new Set((await Promise.all(messages.map(async (m) => ((await unsubStore.get(keyOf(m.to))) ? normEmail(m.to) : null)))).filter(Boolean));
     const valid = messages.filter((m) => allowed.has(normEmail(m.to)) && !off.has(normEmail(m.to)) && String(m.text || "").trim());
     if (!valid.length) return json(400, { error: "no valid recipients" });
+    // الحد اليومي المشترك (مع احتياطي لرموز التحقق)
+    const room = await quota.available("bulk");
+    if (room < 1) return json(429, { error: "quota", detail: quota.QUOTA_MSG, sent: 0, limited: valid.length });
+    const limited = Math.max(0, valid.length - room);
+    valid.splice(room);
     const from = process.env.EMAIL_FROM || "الموارد البشرية - نادي المحاسبة <hr@accclubimamu.com>";
     const replyTo = process.env.EMAIL_REPLY_TO || "hracc.imamu@gmail.com";
     const payload = valid.map((m) => ({
@@ -448,10 +454,14 @@ exports.handler = async (event) => {
       method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" }, body: JSON.stringify(payload),
     });
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) return json(502, { error: "send_failed", detail: out.message || out.name || res.status });
+    if (!res.ok) {
+      if (quota.isQuotaError(res.status, out)) { await quota.block(out.message); return json(429, { error: "quota", detail: quota.QUOTA_MSG, sent: 0, limited: valid.length + limited }); }
+      return json(502, { error: "send_failed", detail: out.message || out.name || res.status });
+    }
+    await quota.record(valid.length);
     const at = Date.now();
     await Promise.all(valid.map((m) => log.setJSON(keyOf(m.to), { at, kind: String(m.kind || "") })));
-    return json(200, { ok: true, sent: valid.length, skipped: messages.length - valid.length, unsubscribed: off.size });
+    return json(200, { ok: true, sent: valid.length, skipped: messages.length - valid.length - limited, unsubscribed: off.size, limited, sentTo: valid.map((m) => normEmail(m.to)) });
   }
 
   if (action === "review-set") {

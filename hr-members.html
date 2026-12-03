@@ -29,6 +29,9 @@
     .btn[disabled] { opacity: .5; cursor: not-allowed; }
     .err { color: var(--bad); font-size: 13px; margin-top: 10px; text-align: center; }
     .note { background: #fff4de; color: #7a4b00; border: 1px solid #ffd58a; border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; line-height: 1.8; }
+    .quota { background: #f2f5ff; color: #2b2f55; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 12px; line-height: 1.7; }
+    .quota.off { background: #fff4e5; color: #8a4b00; }
+    .sent.fail { color: #b42318; }
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
     .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; text-align: right; }
     .kpi.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
@@ -88,6 +91,7 @@
         </div>
       </div>
       <div class="kpis" id="kpis"></div>
+      <p class="quota" id="quotaLine" hidden></p>
       <div class="toolbar">
         <input class="field" type="search" id="search" placeholder="ابحث بالاسم أو رقم العضوية أو الإيميل">
         <button class="btn btn-primary" id="sendSel" type="button" disabled>إرسال للمحددين</button>
@@ -106,7 +110,7 @@
     (function () {
       const API = "/.netlify/functions/members";
       const $ = (id) => document.getElementById(id);
-      let password = "", members = [], filter = "all", sel = new Set(), meta = {};
+      let password = "", members = [], filter = "all", sel = new Set(), meta = {}, quotaInfo = null;
       try { password = sessionStorage.getItem("hrPw") || ""; } catch (e) { /* */ }
       const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
       const toast = (m) => { const t = el("div", "toast", m); document.body.append(t); setTimeout(() => t.remove(), 2600); };
@@ -124,7 +128,7 @@
           else toast("تعذّر تحميل الأعضاء.");
           return;
         }
-        members = d.members; meta = d;
+        members = d.members; meta = d; quotaInfo = d.quota || null;
         $("loginBox").hidden = true; $("app").hidden = false;
         $("walletNote").hidden = !!d.wallet;
         render();
@@ -141,6 +145,14 @@
           b.append(el("b", "", members.filter(fn).length), el("span", "", l));
           b.onclick = () => { filter = k; render(); }; return b;
         }));
+        const ql = $("quotaLine");
+        if (quotaInfo) {
+          const unsent = members.filter((m) => !m.sentAt && m.email).length;
+          ql.hidden = false; ql.className = "quota" + (quotaInfo.bulkLeft < 1 ? " off" : "");
+          ql.textContent = quotaInfo.bulkLeft < 1
+            ? `خلص حد الإرسال اليومي (${quotaInfo.used} من ${quotaInfo.limit}). باقي ${unsent} عضو ما وصلتهم البطاقة، اضغطوا «إرسال لكل اللي ما وصلتهم» بعد ما يتجدد الحد.`
+            : `رصيد الإرسال اليوم: ${quotaInfo.bulkLeft} إيميل (محجوز ${quotaInfo.reserve} لرموز التحقق) · باقي ${unsent} عضو ما وصلتهم البطاقة.`;
+        }
         const list = visible();
         $("rows").replaceChildren(...list.map((m) => {
           const r = el("div", "tr");
@@ -150,10 +162,10 @@
           const who = el("div"); who.append(el("div", "nm", m.name), el("div", "sub", `${m.no} · ${m.email || "بدون إيميل"}`));
           const unit = el("div", "unit"); unit.append(el("div", "", m.line1 || "—"), el("div", "sub", m.role));
           const st = el("div"); st.append(el("span", "pill " + (m.active ? "on" : "off"), m.active ? "فعّالة" : "موقوفة"));
-          st.append(el("div", "sent", m.sentAt ? "أُرسلت " + fmt(m.sentAt) : "ما أُرسلت"));
+          st.append(m.sentAt ? el("div", "sent", "أُرسلت " + fmt(m.sentAt)) : m.failed ? el("div", "sent fail", "فشل الإرسال " + fmt(m.failed.at)) : el("div", "sent", "ما أُرسلت"));
           const acts = el("div", "acts");
           const open = el("a", "btn btn-ghost", "عرض البطاقة"); open.href = "/m/" + m.token; open.target = "_blank"; open.rel = "noopener";
-          const send = el("button", "btn btn-ghost", m.sentAt ? "إعادة إرسال" : "إرسال"); send.type = "button"; send.onclick = () => confirmSend([m.no]);
+          const send = el("button", "btn btn-ghost", m.sentAt ? "إعادة إرسال" : "إرسال"); send.type = "button"; send.onclick = () => confirmSend([m.no], { force: !!m.sentAt });
           const tog = el("button", "btn btn-ghost", m.active ? "إيقاف" : "تفعيل"); tog.type = "button";
           tog.onclick = async () => { const { ok } = await call({ action: "set-active", no: m.no, active: !m.active }); if (ok) { m.active = !m.active; render(); toast(m.active ? "تم التفعيل" : "تم إيقاف العضوية"); } };
           acts.append(open, send, tog);
@@ -163,21 +175,37 @@
         upd();
       }
       function upd() { $("sendSel").disabled = !sel.size; $("sendSel").textContent = sel.size ? `إرسال للمحددين (${sel.size})` : "إرسال للمحددين"; }
-      function confirmSend(nos) {
+      function confirmSend(nos, opts) {
+        const force = !!(opts && opts.force);
+        const pick = members.filter((m) => nos.includes(m.no));
+        const fresh = pick.filter((m) => m.email && !m.sentAt), done = pick.filter((m) => m.sentAt), noMail = pick.filter((m) => !m.email);
         const ov = el("div", "overlay"), d = el("div", "dialog");
-        d.append(el("h3", "", `إرسال البطاقة لـ ${nos.length} عضو`), el("p", "", "كل عضو يوصله إيميل باسمه فيه زر «أضف إلى Apple Wallet» ورابط بطاقته."));
+        const count = force ? pick.length : fresh.length;
+        d.append(el("h3", "", force ? `إعادة إرسال البطاقة لـ ${pick[0] ? pick[0].name : ""}` : `إرسال البطاقة لـ ${count} عضو`));
+        const info = [];
+        if (!force && done.length) info.push(`${done.length} وصلتهم البطاقة قبل، وما بنرسل لهم مرة ثانية.`);
+        if (noMail.length) info.push(`${noMail.length} ما لهم إيميل بالشيت.`);
+        if (quotaInfo) info.push(`الرصيد المتاح اليوم للإرسال الجماعي: ${quotaInfo.bulkLeft} إيميل${quotaInfo.bulkLeft < count ? ` — ينرسل ${quotaInfo.bulkLeft} الحين والباقي بعد ما يتجدد الحد.` : "."}`);
+        d.append(el("p", "", "كل عضو يوصله إيميل باسمه فيه زر «أضف إلى Apple Wallet» ورابط بطاقته."));
+        info.forEach((t) => d.append(el("p", "hint", t)));
         const row = el("div", "row");
-        const go = el("button", "btn btn-primary", "إرسال"); go.type = "button";
+        const go = el("button", "btn btn-primary", "إرسال"); go.type = "button"; go.disabled = !count;
         const no = el("button", "btn btn-ghost", "إلغاء"); no.type = "button"; no.onclick = () => ov.remove();
         go.onclick = async () => {
-          go.disabled = true; let sent = 0;
-          for (let i = 0; i < nos.length; i += 100) {
-            go.textContent = `جاري الإرسال… ${sent}/${nos.length}`;
-            const { ok, d: r } = await call({ action: "send", nos: nos.slice(i, i + 100) });
-            if (!ok) { toast("ما انرسل: " + (r.detail || r.error)); break; }
-            sent += r.sent;
+          go.disabled = true; let sent = 0, stop = "";
+          const ask = force ? pick.map((m) => m.no) : fresh.map((m) => m.no);
+          for (let guard = 0; guard < 20; guard++) {
+            go.textContent = `جاري الإرسال… ${sent}/${ask.length}`;
+            const { ok, d: r } = await call({ action: "send", nos: ask, force });
+            if (r && r.quota) quotaInfo = r.quota;
+            sent += (r && r.sent) || 0;
+            if (!ok) { stop = r.error === "quota" ? (r.message || "وصلنا الحد اليومي") : "خطأ: " + (r.detail || r.error); break; }
+            if (force || r.done || !r.sent) break;
           }
-          ov.remove(); toast(`انرسلت البطاقة لـ ${sent} عضو`); sel.clear(); load();
+          ov.remove(); sel.clear(); await load();
+          const left = ask.length - sent;
+          if (stop) alert(`انرسلت البطاقة لـ ${sent} عضو.${left > 0 ? `\nباقي ${left} ما انرسل لهم.` : ""}\n${stop}`);
+          else toast(`انرسلت البطاقة لـ ${sent} عضو`);
         };
         row.append(go, no); d.append(row); ov.append(d); ov.onclick = (e) => { if (e.target === ov) ov.remove(); }; document.body.append(ov);
       }
