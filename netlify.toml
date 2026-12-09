@@ -66,6 +66,11 @@
   status = 200
 
 [[redirects]]
+  from = "/bawader/admin"
+  to = "/bawader/admin.html"
+  status = 200
+
+[[redirects]]
   from = "/hr"
   to = "/hr.html"
   status = 200
@@ -74,6 +79,12 @@
   from = "/review"
   to = "/hr"
   status = 301
+
+[[headers]]
+  for = "/bawader/admin*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/hr*"
