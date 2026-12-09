@@ -1,6 +1,9 @@
 /**
  * بوادر | BAWADER — نسخة قائمة المهتمين في Google Sheets
  *
+ * (اختياري) الشيت يتحدث تلقائيًا الآن عبر =IMPORTDATA من رابط CSV سري في الخلية A1.
+ * هذا الكود بديل لو احتجتم كتابة مباشرة للشيت بدل السحب.
+ *
  * طريقة الربط (مرة وحدة):
  * الشيت: https://docs.google.com/spreadsheets/d/1ETxjq_yhvtv6Hw73sAEV1kV6VW2mzBKFprrFLeuz10g/edit
  * 1) افتح شيت «بوادر | BAWADER — قائمة المهتمين» ← Extensions ← Apps Script، والصق هذا الكود كاملًا.
