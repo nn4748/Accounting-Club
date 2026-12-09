@@ -235,6 +235,9 @@
     </button>`;
   $("#eventsArchive").innerHTML = D.archive.map((it, i) => thumb(it, "archive", i)).join("");
   $("#visitsGrid").innerHTML = D.visits.map((it, i) => thumb(it, "visits", i)).join("");
+  // ملتقى بوادر: الموقع الرسمي الموحّد (نفس رابط موقع النادي)
+  const bw = $("#bawaderCard");
+  if (bw) bw.addEventListener("click", () => { tap(); openUrl(D.site + "/bawader/?src=app"); });
   $("#homeVisits").innerHTML = D.visits.slice(0, 8).map((it, i) => thumb(it, "visits", i)).join("");
 
   document.addEventListener("click", (e) => {

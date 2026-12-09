@@ -423,3 +423,14 @@ body {
 .sp-item { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-1); border-inline-start: 4px solid var(--ink); }
 .sp-item b { display: block; font-size: 15px; color: var(--text); }
 .sp-item small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+/* ===== بطاقة ملتقى بوادر (تفتح الموقع الرسمي) ===== */
+.bw-card{position:relative;display:block;width:100%;text-align:start;border:1px solid rgba(201,211,230,.16);border-radius:22px;padding:22px 20px 20px;overflow:hidden;
+  background:#030a1c url(assets/bawader-bg.webp) center/cover no-repeat;color:#d9dee8;font:inherit;-webkit-tap-highlight-color:transparent;box-shadow:0 14px 34px -18px rgba(3,10,28,.7)}
+.bw-card::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 0% 50%,rgba(46,123,214,.25),transparent 70%)}
+.bw-card>*{position:relative}
+.bw-card .bw-logo{display:block;width:min(210px,62%);height:auto}
+.bw-card .bw-sub{display:block;margin-top:12px;font-size:13px;color:#a9b4cb}
+.bw-card .bw-go{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;border-radius:12px;background:linear-gradient(135deg,#f2f4f8,#b9c1cf);color:#06102e;font-weight:800;font-size:14px}
+.bw-card .bw-go i{font-style:normal}
+.bw-card .bw-mark{position:absolute;inset-inline-end:-8px;bottom:-10px;width:118px;height:auto;opacity:.22;pointer-events:none}
