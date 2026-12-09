@@ -194,13 +194,15 @@
       <td><span class="pill ${r.status === "unsub" ? "p-off" : "p-on"}">${r.status === "unsub" ? "ملغي" : "فعال"}</span></td>
       <td><span class="pill p-${r.notify || "none"}" title="${esc(r.error || "")}">${NOTIFY[r.notify || "none"]}</span></td>
       <td>${fmt(r.sentAt)}</td>
-      <td>${r.status === "unsub" ? `<button class="btn ghost sm" data-re="${esc(r.email)}">إعادة تفعيل</button>` : `<button class="btn danger sm" data-un="${esc(r.email)}">إلغاء الاشتراك</button>`}</td></tr>`).join("");
+      <td><div class="row" style="flex-wrap:nowrap">${r.status === "unsub" ? `<button class="btn ghost sm" data-re="${esc(r.email)}">إعادة تفعيل</button>` : `<button class="btn danger sm" data-un="${esc(r.email)}">إلغاء الاشتراك</button>`}<button class="btn ghost sm" data-del="${esc(r.email)}" title="حذف نهائي">حذف</button></div></td></tr>`).join("");
   }
 
   $("#tbody").addEventListener("click", async (e) => {
     const un = e.target.closest("[data-un]"), re = e.target.closest("[data-re]");
     if (un && confirm("إلغاء اشتراك " + un.dataset.un + "؟ ما راح يوصله أي إشعار.")) { un.disabled = true; await call("unsubscribe", { email: un.dataset.un }); load(); }
     if (re && confirm("إعادة تفعيل اشتراك " + re.dataset.re + "؟")) { re.disabled = true; await call("reactivate", { email: re.dataset.re }); load(); }
+    const del = e.target.closest("[data-del]");
+    if (del && confirm("حذف " + del.dataset.del + " نهائيًا من القائمة؟ (للسجلات التجريبية أو طلب حذف البيانات)")) { del.disabled = true; await call("delete", { email: del.dataset.del, confirm: "DELETE" }); load(); }
   });
   ["q", "fStatus", "fNotify"].forEach((id) => $("#" + id).addEventListener("input", () => data && table()));
   $("#refresh").onclick = load;

@@ -56,8 +56,8 @@ const isAdmin = (p) => {
   return [process.env.BAWADER_ADMIN_PASSWORD, process.env.ADMIN_PUSH_PASSWORD].some((x) => x && String(x).trim() === given);
 };
 
-const subs = () => getStore("bawader-subs");
-const meta = () => getStore("bawader-meta");
+const subs = () => getStore({ name: "bawader-subs", consistency: "strong" });
+const meta = () => getStore({ name: "bawader-meta", consistency: "strong" });
 
 const DEFAULT_CONFIG = {
   open: false,
@@ -214,10 +214,8 @@ exports.handler = async (event) => {
     const r = old
       ? Object.assign(old, { status: "active", resubAt: Date.now(), source: old.source || source })
       : { id: await nextId(), email, createdAt: Date.now(), status: "active", notify: "none", sentAt: null, source, campaign: 0 };
-    await s.setJSON(k, r);
-    // نتأكد إنه انحفظ فعلًا قبل ما نقول «تم»
-    const check = await s.get(k, { type: "json" });
-    if (!check || check.email !== email) return json(500, { error: "save_failed" });
+    // setJSON يرمي خطأ لو ما انحفظ، فما نقول «تم» إلا بعد حفظ مؤكد
+    try { await s.setJSON(k, r); } catch (e) { return json(500, { error: "save_failed" }); }
     const sheet = await pushSheet([r]);
     return json(200, { ok: true, again: !!old, sheet: sheet.ok });
   }
@@ -256,6 +254,15 @@ exports.handler = async (event) => {
   if (action === "unsubscribe") {
     const r = await doUnsub(body.email, "admin");
     return r ? json(200, { ok: true, row: r }) : json(404, { error: "not_found" });
+  }
+
+  // حذف نهائي (لسجلات الاختبار أو طلب حذف البيانات) — الإلغاء العادي يكون بـ unsubscribe
+  if (action === "delete") {
+    if (body.confirm !== "DELETE") return json(400, { error: "confirm_required" });
+    const s = subs(), k = keyOf(body.email);
+    if (!(await s.get(k, { type: "json" }))) return json(404, { error: "not_found" });
+    await s.delete(k);
+    return json(200, { ok: true });
   }
 
   if (action === "reactivate") {
