@@ -56,8 +56,8 @@ const isAdmin = (p) => {
   return [process.env.BAWADER_ADMIN_PASSWORD, process.env.ADMIN_PUSH_PASSWORD].some((x) => x && String(x).trim() === given);
 };
 
-const subs = () => getStore({ name: "bawader-subs", consistency: "strong" });
-const meta = () => getStore({ name: "bawader-meta", consistency: "strong" });
+const subs = () => getStore("bawader-subs");
+const meta = () => getStore("bawader-meta");
 
 const DEFAULT_CONFIG = {
   open: false,
