@@ -9,44 +9,46 @@
   /* ---------- الترجمة ---------- */
   const EN = {
     skip: "Skip to content",
-    "nav.about": "About", "nav.tracks": "Tracks", "nav.exp": "Experience", "nav.info": "Forum info", "nav.cta": "Get notified",
-    "hero.kicker": "A professional forum · by the Accounting Club",
-    "hero.sub": "BAWADER brings accounting students closer to the profession: explore career tracks, live experiences close to the workplace, and take your first steps with confidence.",
-    "hero.expected": "Expected", "hero.uni": "Imam Mohammad Ibn Saud Islamic University",
-    "hero.cta1": "Notify me when registration opens", "hero.cta2": "Explore the forum",
-    "about.eyebrow": "About BAWADER", "about.title": "Where the path to the profession begins",
-    "about.p1": "BAWADER is a professional forum focused on career experiences for accounting students. It builds an early bridge between students and the workplace, so they can discover the tracks available to them and see them up close before they choose.",
-    "about.org": "Organized by the Accounting Club at Imam Mohammad Ibn Saud Islamic University",
-    "v1.t": "Discover career tracks", "v1.p": "Learn about accounting career tracks and what sets each one apart.",
-    "v2.t": "Hands-on experiences", "v2.p": "Get closer to real professional work through experiences designed for students.",
-    "v3.t": "A clearer decision", "v3.p": "Leave with a clearer picture to help you choose your next step.",
+    "nav.about": "The forum", "nav.tracks": "Tracks", "nav.exp": "Experience", "nav.info": "Details", "nav.cta": "Get notified",
+    "hero.kicker": "Accounting Club · Imam Mohammad Ibn Saud Islamic University",
+    "hero.h1a": "From the lecture hall", "hero.h1b": "to the workplace.",
+    "hero.sub": "BAWADER is a professional forum organized by the Accounting Club. It puts accounting students in front of the profession as it is actually practiced, so they understand its tracks and choose their path with insight.",
+    "hero.cta1": "Get notified", "hero.cta2": "About the forum",
+    "f.when": "Expected date", "f.by": "Organized by", "f.byV": "The Accounting Club", "f.kind": "Format", "f.kindV": "Professional forum",
+    "about.eyebrow": "About the forum",
+    "about.st": "In Arabic, bawader means the first signs. That is the idea behind the forum: a chance for students to see the profession from the inside before choosing their path in it.",
+    "about.p1": "BAWADER focuses on professional experience. Instead of hearing about accounting from a distance, students get close to the day-to-day work and its demands, and see the real differences between career tracks.",
+    "about.p2": "The forum is organized by the Accounting Club at Imam Mohammad Ibn Saud Islamic University, extending the club's work in connecting students with the profession early on.",
+    "v1.t": "A deeper view of each track", "v1.p": "A clear picture of every track: the nature of the work, the skills it needs and what it demands.",
+    "v2.t": "Direct contact with the profession", "v2.p": "Experiences close to reality that move students from theory to practice.",
+    "v3.t": "Decisions grounded in experience", "v3.p": "Choosing a path with knowledge, not guesswork or impressions.",
     "tracks.eyebrow": "Career tracks", "tracks.title": "Forum tracks",
-    "exp.eyebrow": "Visitor experience", "exp.title": "What awaits you at BAWADER?",
-    "info.eyebrow": "Forum info", "info.title": "Date, venue and program", "info.date": "Date", "info.venue": "Venue", "info.program": "Program",
+    "exp.eyebrow": "Visitor experience", "exp.title": "What awaits you at BAWADER",
+    "info.eyebrow": "Forum details", "info.title": "Date, venue and program", "info.date": "Date", "info.venue": "Venue", "info.program": "Program",
     "reg.badge": "Registration is not open yet", "reg.title": "Be the first to know when registration for BAWADER opens.",
-    "reg.label": "Email address", "reg.ph": "Enter your email", "reg.btn": "Notify me when registration opens",
+    "reg.label": "Email address", "reg.ph": "Enter your email", "reg.btn": "Notify me",
     "reg.fine": "This only signs you up for an email notification when registration opens. It is not a final registration to attend the forum. You can unsubscribe at any time.",
-    "reg.openBadge": "Registration is open", "reg.openTitle": "Register for BAWADER", "reg.openFine": "Official registration is through the link below. Seats are limited.", "reg.openBtn": "Go to official registration",
-    "contact.eyebrow": "Contact", "contact.title": "Have a question about the forum?", "contact.p": "Reach out to the Accounting Club, the organizer of BAWADER.", "contact.club": "Contact via the club website",
+    "reg.openBadge": "Registration is open", "reg.openTitle": "Register for BAWADER.", "reg.openFine": "Official registration is through the link below. Seats are limited.", "reg.openBtn": "Go to official registration",
+    "contact.eyebrow": "Contact", "contact.title": "Have a question about the forum?", "contact.p": "The Accounting Club team, organizer of BAWADER, will be glad to help.", "contact.club": "Contact the club",
     "foot.org": "A forum organized by", "foot.club": "the Accounting Club", "foot.uni": "— Imam Mohammad Ibn Saud Islamic University",
   };
   const MSG = {
     ar: {
-      invalid: "اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com", saving: "جارِ الحفظ...",
-      ok: "تم تسجيل اهتمامك. بنرسل لك إشعار على بريدك أول ما يُفتح التسجيل.", again: "رجّعنا اشتراكك. بيوصلك إشعار عند فتح التسجيل.",
-      exists: "بريدك مسجّل مسبقًا، وبيوصلك الإشعار عند فتح التسجيل.", rate: "محاولات كثيرة، جرّب بعد دقائق.",
-      fail: "تعذّر الحفظ الآن. تأكد من اتصالك وحاول مرة ثانية.",
-      soonTracks: ["تُعلن المسارات قريبًا", "نعمل على اعتماد مسارات الملتقى، وسيتم نشرها هنا فور اعتمادها."],
-      soonExp: ["تفاصيل التجربة قريبًا", "سننشر تفاصيل تجربة الزائر هنا عند اعتمادها."],
-      tbd: "يُعلن لاحقًا", expected: "موعد متوقع",
+      invalid: "يرجى إدخال بريد إلكتروني صحيح، مثل name@example.com", saving: "جارٍ الحفظ…",
+      ok: "تم تسجيل اهتمامك. سيصلك إشعار على بريدك فور فتح التسجيل.", again: "أُعيد تفعيل اشتراكك، وسيصلك إشعار عند فتح التسجيل.",
+      exists: "هذا البريد مسجّل لدينا مسبقًا، وسيصلك الإشعار عند فتح التسجيل.", rate: "عدد المحاولات كبير، يرجى المحاولة بعد دقائق.",
+      fail: "تعذّر الحفظ حاليًا. تحقّق من اتصالك وأعد المحاولة.",
+      soonTracks: ["قيد الإعداد", "يعمل الفريق على اعتماد مسارات الملتقى، وستُنشر هنا فور اعتمادها."],
+      soonExp: ["قيد الإعداد", "تُنشر تفاصيل تجربة الزائر هنا عند اكتمالها."],
+      tbd: "يُعلن لاحقًا", expected: "متوقع",
     },
     en: {
-      invalid: "Enter a valid email, e.g. name@example.com", saving: "Saving...",
-      ok: "You're on the list. We'll email you as soon as registration opens.", again: "Welcome back — you'll be notified when registration opens.",
-      exists: "This email is already on the list. You'll be notified when registration opens.", rate: "Too many attempts. Please try again in a few minutes.",
+      invalid: "Please enter a valid email, e.g. name@example.com", saving: "Saving…",
+      ok: "You're on the list. We'll email you as soon as registration opens.", again: "Your subscription is active again. We'll email you when registration opens.",
+      exists: "This email is already on our list. You'll be notified when registration opens.", rate: "Too many attempts. Please try again in a few minutes.",
       fail: "We couldn't save that right now. Check your connection and try again.",
-      soonTracks: ["Tracks coming soon", "The forum tracks are being finalized and will be published here once approved."],
-      soonExp: ["Experience details coming soon", "Visitor experience details will be published here once approved."],
+      soonTracks: ["In preparation", "The team is finalizing the forum tracks. They will be published here once approved."],
+      soonExp: ["In preparation", "Visitor experience details will be published here once finalized."],
       tbd: "To be announced", expected: "Expected",
     },
   };
@@ -74,10 +76,10 @@
   const pickL = (o) => (o && typeof o === "object" ? (o[lang] || o.ar || o.en || "") : String(o || ""));
   function soon(kind) {
     const [t, p] = MSG[lang][kind];
-    return `<div class="soon"><img src="assets/mark.webp" alt="" width="44" height="47"><div><h3>${esc(t)}</h3><p>${esc(p)}</p></div></div>`;
+    return `<div class="pending"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`;
   }
   function cards(list) {
-    return list.map((x, i) => `<article class="card rv in"><span class="n">${String(i + 1).padStart(2, "0")}</span><h3>${esc(pickL(x.title))}</h3>${pickL(x.desc) ? `<p>${esc(pickL(x.desc))}</p>` : ""}</article>`).join("");
+    return list.map((x, i) => `<article class="item"><span class="n">${String(i + 1).padStart(2, "0")}</span><div><h3>${esc(pickL(x.title))}</h3>${pickL(x.desc) ? `<p>${esc(pickL(x.desc))}</p>` : ""}</div></article>`).join("");
   }
   function render() {
     if (!content) return;
@@ -124,12 +126,12 @@
   const form = $("#wlForm"), input = $("#wlEmail"), btn = $("#wlBtn"), msg = $("#wlMsg");
   const RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
   const show = (type, text) => { msg.className = "wl-msg " + type; msg.textContent = text; msg.hidden = false; };
-  input.addEventListener("input", () => { input.removeAttribute("aria-invalid"); if (msg.classList.contains("err")) msg.hidden = true; });
+  input.addEventListener("input", () => { input.removeAttribute("aria-invalid"); form.classList.remove("bad"); if (msg.classList.contains("err")) msg.hidden = true; });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const M = MSG[lang];
     const email = input.value.trim();
-    if (!RE.test(email)) { input.setAttribute("aria-invalid", "true"); show("err", M.invalid); input.focus(); return; }
+    if (!RE.test(email)) { input.setAttribute("aria-invalid", "true"); form.classList.add("bad"); show("err", M.invalid); input.focus(); return; }
     const label = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = `<span class="spin" aria-hidden="true"></span><span>${esc(M.saving)}</span>`;
     try {
@@ -142,7 +144,7 @@
       else if (res.status === 429) show("warn", M.rate);
       else show("err", M.fail);
     } catch (x) { show("err", M.fail); }
-    btn.disabled = false; btn.innerHTML = label;
+    btn.disabled = false; btn.innerHTML = label; form.classList.toggle("bad", input.getAttribute("aria-invalid") === "true");
     if (lang === "en") $("[data-i18n]", btn).textContent = EN["reg.btn"];
   });
 
