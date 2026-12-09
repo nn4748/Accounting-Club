@@ -36,6 +36,16 @@ const unsubEmail = (tok) => {
   return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want)) ? e : null;
 };
 const unsubUrl = (email) => FN + "?unsub=" + unsubToken(email);
+// رابط CSV سري يقرأه Google Sheets عبر =IMPORTDATA(...) — بدون Apps Script ولا مفاتيح
+const csvToken = () => crypto.createHmac("sha256", SECRET()).update("bawader-csv-v1").digest("hex").slice(0, 32);
+const csvOk = (t) => { const w = csvToken(), g = String(t || ""); return g.length === w.length && crypto.timingSafeEqual(Buffer.from(g), Buffer.from(w)); };
+const riyadh = (t) => t ? new Date(t + 3 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "";
+function toCSV(rows) {
+  const N = { none: "لم يُرسل", pending: "قيد الإرسال", sent: "تم الإرسال", failed: "فشل" };
+  const cell = (v) => { let x = String(v == null ? "" : v); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+  const head = ["المعرّف", "البريد الإلكتروني", "تاريخ ووقت التسجيل (الرياض)", "حالة الاشتراك", "حالة الإشعار", "تاريخ الإرسال (الرياض)", "المصدر"];
+  return [head.map(cell).join(",")].concat(rows.map((r) => [r.id, r.email, riyadh(r.createdAt), r.status === "unsub" ? "ملغي" : "فعال", N[r.notify || "none"], riyadh(r.sentAt), r.source || ""].map(cell).join(","))).join("\n");
+}
 
 // نفس فحص لوحة الموارد (hash لكلمة المرور، بدون تخزين الكلمة نفسها)
 const HR_HASH = "3f3f87010a960eed02a37345d4e8cc61c841db4d0fbb93cdca59aa8e118f2951";
@@ -173,6 +183,12 @@ exports.handler = async (event) => {
     return event.httpMethod === "POST" ? { statusCode: 200, body: "ok" } : unsubPage(!!e);
   }
 
+  // نسخة CSV للشيت (برابط سري فقط)
+  if (event.httpMethod === "GET" && qs.csv) {
+    if (!csvOk(qs.csv)) return json(404, { error: "not_found" });
+    return { statusCode: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }, body: toCSV(await listAll()) };
+  }
+
   // حالة التسجيل للعامة (بدون أي بيانات مشتركين)
   if (event.httpMethod === "GET") {
     const c = await getConfig();
@@ -308,6 +324,8 @@ exports.handler = async (event) => {
     return json(200, { ok: true, campaign: cfg.campaign });
   }
 
+  if (action === "sheet-link") return json(200, { url: FN + "?csv=" + csvToken() });
+
   if (action === "sync-sheet") {
     if (!sheetReady()) return json(400, { error: "sheet_not_configured" });
     const out = await pushSheet(await listAll());
@@ -325,4 +343,4 @@ function pick(b) {
   return o;
 }
 
-exports._test = { emailHTML, unsubToken, unsubEmail, keyOf, norm, NOTIFY_STATES };
+exports._test = { csvToken, toCSV, emailHTML, unsubToken, unsubEmail, keyOf, norm, NOTIFY_STATES };

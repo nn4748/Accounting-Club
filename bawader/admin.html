@@ -92,7 +92,7 @@
       <section class="box">
         <h2>الاتصالات</h2>
         <p id="integr" class="muted"></p>
-        <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="syncSheet">مزامنة الكل مع Google Sheets</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="syncSheet" hidden>مزامنة الكل مع Google Sheets</button></div>
         <p class="note" id="syncNote" hidden></p>
       </section>
     </div>
@@ -176,8 +176,9 @@
     if (!$("#subj").dataset.touched) $("#subj").value = c.subject || "";
     if (!$("#bodyTxt").dataset.touched) $("#bodyTxt").value = c.body || "";
     const q = data.quota || {};
-    $("#integr").innerHTML = `Google Sheets: <b style="color:${data.sheet ? "#9ff0c8" : "#ffd88f"}">${data.sheet ? "مربوط" : "غير مربوط بعد"}</b> · البريد (Resend): <b style="color:${data.email ? "#9ff0c8" : "#ffb3b3"}">${data.email ? "جاهز" : "غير مضبوط"}</b>` +
+    $("#integr").innerHTML = `Google Sheets: <a href="https://docs.google.com/spreadsheets/d/1ETxjq_yhvtv6Hw73sAEV1kV6VW2mzBKFprrFLeuz10g/edit" target="_blank" rel="noopener" style="color:#9ff0c8">يتحدث تلقائيًا ↗</a> · البريد (Resend): <b style="color:${data.email ? "#9ff0c8" : "#ffb3b3"}">${data.email ? "جاهز" : "غير مضبوط"}</b>` +
       (q.limit ? ` · الرصيد المتاح اليوم: <b>${q.bulkLeft}</b> من ${q.limit}${q.blocked ? " (مقفول لليوم)" : ""}` : "") + ` · رقم الإشعار الحالي: ${c.campaign}`;
+    $("#syncSheet").hidden = !data.sheet;
     table();
   }
   function rows() {
