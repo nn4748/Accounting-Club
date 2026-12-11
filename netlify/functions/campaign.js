@@ -19,7 +19,8 @@ const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 
 // الرسالة: ترحيب بالاسم + البوستر + زر التسجيل + التفاصيل
 function render(cfg, r) {
-  const hi = r.name ? `مرحبًا ${esc(firstName(r.name))}،` : "مرحبًا،";
+  const greet = cfg.greet || "مرحبًا";
+  const hi = r.name ? `${esc(greet)} ${esc(firstName(r.name))}،` : `${esc(greet)}،`;
   const paras = String(cfg.body || "").split(/\n{2,}/).filter(Boolean).map((p) => `<p style="margin:0 0 14px;line-height:1.9">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const details = (cfg.details || []).filter((d) => d && d[1]).map((d) => `<tr><td style="padding:6px 0;color:#6a6f97;width:90px;vertical-align:top">${esc(d[0])}</td><td style="padding:6px 0;color:#000878;font-weight:bold">${esc(d[1])}</td></tr>`).join("");
   const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#eef1f8;padding:22px 10px">
@@ -31,12 +32,14 @@ function render(cfg, r) {
     ${cfg.poster ? `<a href="${esc(cfg.regUrl || "#")}" style="display:block;padding:6px 24px 0"><img src="${esc(cfg.poster)}" alt="${esc(cfg.title || "")}" width="512" style="display:block;width:100%;max-width:512px;height:auto;border-radius:14px;border:0"></a>` : ""}
     <div style="padding:20px 24px 26px">
       ${details ? `<table style="width:100%;border-collapse:collapse;font-size:15px;margin-bottom:18px">${details}</table>` : ""}
+      ${cfg.regLabel ? `<p style="margin:0 0 10px;font-size:15px;color:#121638">${esc(cfg.regLabel)}</p>` : ""}
       ${cfg.regUrl ? `<a href="${esc(cfg.regUrl)}" style="display:block;text-align:center;background:#000878;color:#fff;text-decoration:none;padding:14px 20px;border-radius:12px;font-weight:bold;font-size:16px">${esc(cfg.button || "سجّل الآن")}</a>` : ""}
+      ${cfg.closing ? `<p style="margin:18px 0 0;font-size:15px;color:#121638;font-weight:bold">${esc(cfg.closing)}</p>` : ""}
     </div>
   </div>
   <p style="text-align:center;font-size:12px;color:#8a8fae;margin:14px 0 0;line-height:1.8">الموارد البشرية — نادي المحاسبة<br>جامعة الإمام محمد بن سعود الإسلامية<br>وصلتك هذه الرسالة لأنك عضو في نادي المحاسبة أو سجّلت في إحدى فعالياته. لإيقاف الرسائل ردّ بكلمة «إيقاف».</p>
 </div></body></html>`;
-  const text = `${r.name ? "مرحبًا " + firstName(r.name) + "،" : "مرحبًا،"}\n\n${cfg.body || ""}\n\n${(cfg.details || []).filter((d) => d && d[1]).map((d) => d[0] + ": " + d[1]).join("\n")}\n\n${cfg.regUrl ? "التسجيل: " + cfg.regUrl : ""}\n\nالموارد البشرية — نادي المحاسبة`;
+  const text = `${(cfg.greet || "مرحبًا") + (r.name ? " " + firstName(r.name) : "") + "،"}\n\n${cfg.body || ""}\n\n${(cfg.details || []).filter((d) => d && d[1]).map((d) => d[0] + ": " + d[1]).join("\n")}\n\n${cfg.regLabel || "التسجيل:"} ${cfg.regUrl || ""}\n\n${cfg.closing || ""}\n\nالموارد البشرية — نادي المحاسبة`;
   return { subject: cfg.subject || cfg.title || "دعوة من نادي المحاسبة", html, text };
 }
 
@@ -76,7 +79,7 @@ exports.handler = async (event) => {
 
   if (a === "config") {
     const cur = (await s.get("config", { type: "json" })) || {};
-    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details"];
+    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel"];
     pick.forEach((k) => { if (k in b) cur[k] = b[k]; });
     if (cur.regUrl && !/^https:\/\//.test(cur.regUrl)) return json(400, { error: "bad_url" });
     if (cur.poster && !/^https:\/\//.test(cur.poster)) return json(400, { error: "bad_poster" });
