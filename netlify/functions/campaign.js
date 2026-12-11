@@ -17,8 +17,24 @@ const store = (id) => getStore("campaign-" + slug(id));
 const keyOf = (e) => sha("c|" + norm(e)).slice(0, 40);
 const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 
+// نمط «شخصي»: إيميل عادي مثل اللي يكتبه شخص — نص بسيط، الرابط نص، والبوستر صورة مرفقة داخل الرسالة.
+// Gmail يصنّف الإيميلات المصممة (صناديق وأزرار وترويسات قوائم) كـ«عروض»، والبسيطة تروح «الرئيسي».
+function renderPersonal(cfg, r) {
+  const hi = `${cfg.greet || "مرحبًا"}${r.name ? " " + firstName(r.name) : ""}،`;
+  const lines = [hi, "", String(cfg.body || "").trim(), ""];
+  (cfg.details || []).filter((d) => d && d[1]).forEach((d) => lines.push(`${d[0]}: ${d[1]}`));
+  lines.push("", cfg.regLabel || "سجل الآن عبر موقعنا:", `🔗 ${String(cfg.regUrl || "").replace(/^https:\/\//, "")}`, "", cfg.closing || "");
+  if (cfg.signature) lines.push("", cfg.signature);
+  const text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const htmlLines = esc(text).replace(/🔗 (\S+)/, (m, u) => `🔗 <a href="${esc(cfg.regUrl)}">${u}</a>`).replace(/\n/g, "<br>");
+  const html = `<div dir="rtl" style="text-align:right">${htmlLines}${cfg.poster ? `<br><br><img src="cid:poster@club" alt="${esc(cfg.title || "")}" width="480" style="max-width:100%;height:auto">` : ""}</div>`;
+  const attachments = cfg.poster ? [{ filename: "siyaq.jpg", path: cfg.poster, cid: "poster@club" }] : undefined;
+  return { subject: cfg.subject || cfg.title || "دعوة من نادي المحاسبة", html, text, attachments, plain: true };
+}
+
 // الرسالة: ترحيب بالاسم + البوستر + زر التسجيل + التفاصيل
 function render(cfg, r) {
+  if (cfg.style === "personal") return renderPersonal(cfg, r);
   const greet = cfg.greet || "مرحبًا";
   const hi = r.name ? `${esc(greet)} ${esc(firstName(r.name))}،` : `${esc(greet)}،`;
   const paras = String(cfg.body || "").split(/\n{2,}/).filter(Boolean).map((p) => `<p style="margin:0 0 14px;line-height:1.9">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
@@ -79,7 +95,7 @@ exports.handler = async (event) => {
 
   if (a === "config") {
     const cur = (await s.get("config", { type: "json" })) || {};
-    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel"];
+    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel", "style", "signature"];
     pick.forEach((k) => { if (k in b) cur[k] = b[k]; });
     if (cur.regUrl && !/^https:\/\//.test(cur.regUrl)) return json(400, { error: "bad_url" });
     if (cur.poster && !/^https:\/\//.test(cur.poster)) return json(400, { error: "bad_poster" });
@@ -119,7 +135,7 @@ exports.handler = async (event) => {
     if (!EMAIL_RE.test(to)) return json(400, { error: "invalid_email" });
     const { cfg } = await loadAll(s);
     const m = render(cfg, { name: b.name || "" });
-    const r = await mailer.send({ to, subject: "[تجربة] " + m.subject, html: m.html, text: m.text });
+    const r = await mailer.send({ to, subject: (b.raw ? "" : "[تجربة] ") + m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain });
     return r.ok ? json(200, { ok: true }) : json(502, r);
   }
 
@@ -144,7 +160,7 @@ exports.handler = async (event) => {
     for (const idx of picked) {
       const r = list[idx];
       const m = render(cfg, r);
-      const res = await mailer.send({ to: r.email, subject: m.subject, html: m.html, text: m.text });
+      const res = await mailer.send({ to: r.email, subject: m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain });
       if (res.limit) { limit = true; next = idx; break; } // حد Gmail اليومي: نوقف هنا ونكمل منه بعدين
       await s.setJSON("sent/" + keyOf(r.email), { at: Date.now(), ok: !!res.ok, error: res.ok ? "" : res.error });
       res.ok ? okN++ : failN++;
