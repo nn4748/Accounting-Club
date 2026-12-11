@@ -98,7 +98,7 @@ exports.handler = async (event) => {
 
   if (a === "config") {
     const cur = (await s.get("config", { type: "json" })) || {};
-    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel", "style", "signature"];
+    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel", "style", "signature", "fromName"];
     pick.forEach((k) => { if (k in b) cur[k] = b[k]; });
     if (cur.regUrl && !/^https:\/\//.test(cur.regUrl)) return json(400, { error: "bad_url" });
     if (cur.poster && !/^https:\/\//.test(cur.poster)) return json(400, { error: "bad_poster" });
@@ -138,7 +138,7 @@ exports.handler = async (event) => {
     if (!EMAIL_RE.test(to)) return json(400, { error: "invalid_email" });
     const { cfg } = await loadAll(s);
     const m = render(cfg, { name: b.name || "" });
-    const r = await mailer.send({ to, subject: (b.raw ? "" : "[تجربة] ") + m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain });
+    const r = await mailer.send({ to, subject: (b.raw ? "" : "[تجربة] ") + m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain, fromName: cfg.fromName });
     return r.ok ? json(200, { ok: true }) : json(502, r);
   }
 
@@ -163,7 +163,7 @@ exports.handler = async (event) => {
     for (const idx of picked) {
       const r = list[idx];
       const m = render(cfg, r);
-      const res = await mailer.send({ to: r.email, subject: m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain });
+      const res = await mailer.send({ to: r.email, subject: m.subject, html: m.html, text: m.text, attachments: m.attachments, plain: m.plain, fromName: cfg.fromName });
       if (res.limit) { limit = true; next = idx; break; } // حد Gmail اليومي: نوقف هنا ونكمل منه بعدين
       await s.setJSON("sent/" + keyOf(r.email), { at: Date.now(), ok: !!res.ok, error: res.ok ? "" : res.error });
       res.ok ? okN++ : failN++;
