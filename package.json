@@ -6,6 +6,7 @@
   "dependencies": {
     "@netlify/blobs": "^11.1.7",
     "node-forge": "^1.4.4",
+    "nodemailer": "^6.9.16",
     "passkit-generator": "^3.7.0",
     "web-push": "^3.6.7"
   }
