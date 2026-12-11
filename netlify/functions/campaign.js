@@ -21,13 +21,16 @@ const firstName = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 // Gmail يصنّف الإيميلات المصممة (صناديق وأزرار وترويسات قوائم) كـ«عروض»، والبسيطة تروح «الرئيسي».
 function renderPersonal(cfg, r) {
   const hi = `${cfg.greet || "مرحبًا"}${r.name ? " " + firstName(r.name) : ""}،`;
-  const lines = [hi, "", String(cfg.body || "").trim(), ""];
-  (cfg.details || []).filter((d) => d && d[1]).forEach((d) => lines.push(`${d[0]}: ${d[1]}`));
-  lines.push("", cfg.regLabel || "سجل الآن عبر موقعنا:", `🔗 ${String(cfg.regUrl || "").replace(/^https:\/\//, "")}`, "", cfg.closing || "");
-  if (cfg.signature) lines.push("", cfg.signature);
-  const text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  const htmlLines = esc(text).replace(/🔗 (\S+)/, (m, u) => `🔗 <a href="${esc(cfg.regUrl)}">${u}</a>`).replace(/\n/g, "<br>");
-  const html = `<div dir="rtl" style="text-align:right">${htmlLines}${cfg.poster ? `<br><br><img src="cid:poster@club" alt="${esc(cfg.title || "")}" width="480" style="max-width:100%;height:auto">` : ""}</div>`;
+  const url = String(cfg.regUrl || "").replace(/^https:\/\//, "");
+  const top = [hi, "", String(cfg.body || "").trim()];
+  const bottom = [];
+  (cfg.details || []).filter((d) => d && d[1]).forEach((d) => bottom.push(`${d[0]}: ${d[1]}`));
+  bottom.push("", cfg.regLabel || "سجل الآن عبر موقعنا:", `🔗 ${url}`, "", cfg.closing || "");
+  if (cfg.signature) bottom.push("", cfg.signature);
+  const toHtml = (arr) => esc(arr.join("\n").replace(/\n{3,}/g, "\n\n").trim()).replace(/🔗 (\S+)/, (m, u) => `🔗 <a href="${esc(cfg.regUrl)}">${u}</a>`).replace(/\n/g, "<br>");
+  // الترتيب: التحية والنص، ثم البوستر، ثم التفاصيل ورابط التسجيل
+  const html = `<div dir="rtl" style="text-align:right">${toHtml(top)}${cfg.poster ? `<br><br><img src="cid:poster@club" alt="${esc(cfg.title || "")}" width="480" style="max-width:100%;height:auto"><br><br>` : "<br><br>"}${toHtml(bottom)}</div>`;
+  const text = (top.join("\n") + "\n\n" + bottom.join("\n")).replace(/\n{3,}/g, "\n\n").trim();
   const attachments = cfg.poster ? [{ filename: "siyaq.jpg", path: cfg.poster, cid: "poster@club" }] : undefined;
   return { subject: cfg.subject || cfg.title || "دعوة من نادي المحاسبة", html, text, attachments, plain: true };
 }
