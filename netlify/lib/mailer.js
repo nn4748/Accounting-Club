@@ -24,17 +24,19 @@ async function verify() {
 }
 
 // رسالة لمستلم واحد. Gmail يرجع 550/5.4.5 لما يتجاوز الحد اليومي
-async function send({ to, subject, html, text, headers, replyTo }) {
+async function send({ to, subject, html, text, headers, replyTo, attachments, plain }) {
   if (!ready()) return { ok: false, error: "not_configured" };
   try {
     const info = await tx().sendMail({
       from: { name: FROM_NAME(), address: process.env.GMAIL_USER },
       to, subject, html, text,
       // ترويسات تساعد Gmail يعرف إن الرسالة من جهة معروفة وتقدر تنلغى (تقلل السبام)
-      headers: Object.assign({
+      // plain: رسالة شخصية عادية (بدون ترويسات القوائم البريدية اللي تخليها تروح «العروض/الإعلانات»)
+      headers: plain ? (headers || {}) : Object.assign({
         "List-Unsubscribe": `<mailto:${process.env.GMAIL_USER}?subject=${encodeURIComponent("إيقاف الرسائل")}>`,
         "X-Entity-Ref-ID": Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       }, headers || {}),
+      attachments,
       replyTo: replyTo || process.env.GMAIL_USER,
     });
     const rejected = (info.rejected || []).length;
