@@ -34,7 +34,7 @@ function render(cfg, r) {
       ${cfg.regUrl ? `<a href="${esc(cfg.regUrl)}" style="display:block;text-align:center;background:#000878;color:#fff;text-decoration:none;padding:14px 20px;border-radius:12px;font-weight:bold;font-size:16px">${esc(cfg.button || "سجّل الآن")}</a>` : ""}
     </div>
   </div>
-  <p style="text-align:center;font-size:12px;color:#8a8fae;margin:14px 0 0;line-height:1.8">الموارد البشرية — نادي المحاسبة<br>جامعة الإمام محمد بن سعود الإسلامية</p>
+  <p style="text-align:center;font-size:12px;color:#8a8fae;margin:14px 0 0;line-height:1.8">الموارد البشرية — نادي المحاسبة<br>جامعة الإمام محمد بن سعود الإسلامية<br>وصلتك هذه الرسالة لأنك عضو في نادي المحاسبة أو سجّلت في إحدى فعالياته. لإيقاف الرسائل ردّ بكلمة «إيقاف».</p>
 </div></body></html>`;
   const text = `${r.name ? "مرحبًا " + firstName(r.name) + "،" : "مرحبًا،"}\n\n${cfg.body || ""}\n\n${(cfg.details || []).filter((d) => d && d[1]).map((d) => d[0] + ": " + d[1]).join("\n")}\n\n${cfg.regUrl ? "التسجيل: " + cfg.regUrl : ""}\n\nالموارد البشرية — نادي المحاسبة`;
   return { subject: cfg.subject || cfg.title || "دعوة من نادي المحاسبة", html, text };
@@ -130,7 +130,7 @@ exports.handler = async (event) => {
     // المؤشر: ترتيب القائمة ثابت، والصفحة/المرسل يمرر المؤشر التالي. حتى لو سجل الإرسال تأخر
     // بالظهور (التخزين يتزامن بعد ثواني)، المؤشر يمنع الرجوع لنفس الأشخاص.
     const cursor = Math.max(0, Number(b.cursor) || 0);
-    const n = Math.min(Number(b.batch) || 8, 15);
+    const n = Math.min(Number(b.batch) || 6, 8);
     let okN = 0, failN = 0, limit = false, i = retry ? 0 : cursor;
     const picked = [];
     for (; i < list.length && picked.length < n; i++) {
@@ -145,6 +145,7 @@ exports.handler = async (event) => {
       if (res.limit) { limit = true; next = idx; break; } // حد Gmail اليومي: نوقف هنا ونكمل منه بعدين
       await s.setJSON("sent/" + keyOf(r.email), { at: Date.now(), ok: !!res.ok, error: res.ok ? "" : res.error });
       res.ok ? okN++ : failN++;
+      await new Promise((z) => setTimeout(z, 700)); // تهدئة بين الرسائل: الإرسال المتسارع يرفع احتمال السبام
     }
     const remaining = retry ? 0 : list.length - next;
     return json(limit ? 429 : 200, { ok: !limit, limit, sent: okN, failed: failN, cursor: next, remaining, done: !limit && remaining === 0 });
