@@ -11,6 +11,7 @@
 // روابط القروب محفوظة بالخادم، وما تنكشف للصفحة إلا بعد الخطوات.
 const crypto = require("crypto");
 const quota = require("../lib/email-quota");
+const mailer = require("../lib/mailer");
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 const EVENTS_SHEET = "1M0VZlDs8J5FWIFc1OTWRYbMfpCX82hzaQpk4jTr2QuU";
@@ -407,7 +408,7 @@ exports.handler = async (event) => {
         note: r.reviewNote || "", reviewedAt: r.reviewedAt || null,
       })),
       registrants: regs || undefined,
-      emailEnabled: !!process.env.RESEND_API_KEY,
+      emailEnabled: !!process.env.RESEND_API_KEY || mailer.ready(),
       reminders: regs ? await reminderLog(log) : undefined,
     });
   }
@@ -421,7 +422,7 @@ exports.handler = async (event) => {
   if (action === "send-email") {
     if (!ev) return json(404, { error: "no_event" });
     const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) return json(400, { error: "email_not_configured" });
+    if (!apiKey && !mailer.ready()) return json(400, { error: "email_not_configured" });
     const messages = Array.isArray(body.messages) ? body.messages.slice(0, 100) : [];
     if (!messages.length) return json(400, { error: "no messages" });
     const { conf, log } = storesOf(ev.slug);
@@ -433,6 +434,21 @@ exports.handler = async (event) => {
     const off = new Set((await Promise.all(messages.map(async (m) => ((await unsubStore.get(keyOf(m.to))) ? normEmail(m.to) : null)))).filter(Boolean));
     const valid = messages.filter((m) => allowed.has(normEmail(m.to)) && !off.has(normEmail(m.to)) && String(m.text || "").trim());
     if (!valid.length) return json(400, { error: "no valid recipients" });
+    // من Gmail الموارد (لو مضبوط): إيميل عادي بسيط يوصل الوارد الرئيسي، رسالة لكل شخص، بدون حد Resend
+    if (mailer.ready()) {
+      const sentTo = [], at = Date.now();
+      let failed = "";
+      for (const m of valid.slice(0, 8)) {
+        const text = String(m.text).slice(0, 5000);
+        const html = `<div dir="rtl" style="text-align:right">${escHTML(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</div>`;
+        const r = await mailer.send({ to: normEmail(m.to), subject: String(m.subject || "نادي المحاسبة").slice(0, 150), text, html, plain: true, fromName: "نادي المحاسبة" });
+        if (r.ok) { sentTo.push(normEmail(m.to)); await log.setJSON(keyOf(m.to), { at, kind: String(m.kind || "") }); }
+        else { failed = r.limit ? "وصلنا حد Gmail اليومي" : (r.error || "send_failed"); if (r.limit) break; }
+      }
+      const limited = valid.length - sentTo.length;
+      if (!sentTo.length) return json(502, { error: "send_failed", detail: failed });
+      return json(200, { ok: true, sent: sentTo.length, skipped: messages.length - valid.length, unsubscribed: off.size, limited: failed && limited ? limited : 0, sentTo, via: "gmail" });
+    }
     // الحد اليومي المشترك (مع احتياطي لرموز التحقق)
     const room = await quota.available("bulk");
     if (room < 1) return json(429, { error: "quota", detail: quota.QUOTA_MSG, sent: 0, limited: valid.length });
