@@ -277,6 +277,7 @@
           rejected: `صورة تسجيلك في ${partner} — ${ev.name}`,
           approved: `تأكيد حضورك — ${ev.name}`,
         };
+        if (/سياق|مساحة رأي/.test(ev.name)) SUBJECT.unconfirmed = SUBJECT.all = SUBJECT.pick = "تذكير: «مساحة رأي» اليوم";
         FILTERS = ev.photo ? ALL_FILTERS : ALL_FILTERS.filter((f) => f[0] !== "pending");
         $("app").classList.toggle("nophoto", !ev.photo);
         STATUS.no_photo.label = "أكّد بدون صورة";
@@ -542,8 +543,14 @@
       }
 
       /* ---------- التذكير ---------- */
+      // فعالية «مساحة رأي» (سياق): رسالة تذكير خاصة يوم الفعالية
+      const isSiyaq = () => /سياق|مساحة رأي/.test((current && current.name) || "");
+      function siyaqReminder(hi) {
+        return `${hi}\n\nمتحمسين لشوفتك اليوم في الجلسة الحوارية «مساحة رأي» ضمن فعاليات «سياق»، وحبّينا نذكّرك بتفاصيل اللقاء:\n\n📅 التاريخ: اليوم الأحد 13 ديسمبر\n⏰ الوقت: من 6:30 حتى 9:00 مساءً\n📍 المكان: شارك – فرع القرطبة\n\nنرجو تأكيد حضورك عبر الرابط التالي:\n${CONFIRM_URL}\n\nمع خالص التحية والتقدير،\nنادي المحاسبة`;
+      }
       function template(kind, p) {
         const hi = p && p.name ? `مرحبًا ${p.name.split(" ")[0]}،` : "مرحبًا،";
+        if (isSiyaq() && (kind === "unconfirmed" || kind === "all" || kind === "pick")) return siyaqReminder(hi);
         if (kind === "rejected") {
           return `${hi}\n\nشكرًا لتسجيلك في ${EVENT_LINE}.\n\nراجعنا صورة تسجيلك في ${current.partner || "الجهة المنظمة"} ولم تُقبل${p && p.note ? " (" + p.note + ")" : ""}. نرجو رفع صورة واضحة لرسالة التسجيل في ${current.partner || "الجهة المنظمة"} تظهر فيها اسم الفعالية من الرابط التالي:\n${CONFIRM_URL}\n\nالموارد البشرية — نادي المحاسبة\nجامعة الإمام محمد بن سعود الإسلامية`;
         }
@@ -649,9 +656,10 @@
           if (!confirm(list.length === 1 ? `يرسل الإيميل الحين لـ ${list[0].name || list[0].email}. متأكد؟` : `يرسل الإيميل الحين لـ ${list.length} شخص من إيميل النادي. متأكد؟`)) return;
           button.disabled = true;
           let sent = 0, failed = "";
-          for (let i = 0; i < list.length; i += 100) {
+          for (let i = 0; i < list.length; i += 5) {
             button.textContent = `جاري الإرسال… ${sent}/${list.length}`;
-            const part = list.slice(i, i + 100);
+            const part = list.slice(i, i + 5);
+            if (i) await new Promise((z) => setTimeout(z, 1500));
             const { ok, data } = await call({ action: "send-email", messages: part.map((p) => ({ to: p.email, subject: subj.value, text: single ? body.value : personal(p), kind })) });
             if (!ok) { failed = data.detail || data.error || "خطأ"; break; }
             sent += data.sent || 0;
