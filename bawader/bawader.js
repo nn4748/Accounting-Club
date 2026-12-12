@@ -19,6 +19,7 @@
     "about.st": "In Arabic, bawader means the first signs. That is the idea behind the forum: a chance for students to see the profession from the inside before choosing their path in it.",
     "about.p1": "BAWADER focuses on professional experience. Instead of hearing about accounting from a distance, students get close to the day-to-day work and its demands, and see the real differences between career tracks.",
     "about.p2": "The forum is organized by the Accounting Club at Imam Mohammad Ibn Saud Islamic University, extending the club's work in connecting students with the profession early on.",
+    "tone.0": "White", "tone.1": "Blue", "tone.2": "Glass", "stage.aria": "3D Bawader mark — drag to rotate or tap to change its color",
     "v1.t": "A deeper view of each track", "v1.p": "A clear picture of every track: the nature of the work, the skills it needs and what it demands.",
     "v2.t": "Direct contact with the profession", "v2.p": "Experiences close to reality that move students from theory to practice.",
     "v3.t": "Decisions grounded in experience", "v3.p": "Choosing a path with knowledge, not guesswork or impressions.",
@@ -54,6 +55,8 @@
   };
   const AR_TEXT = new Map();
   $$("[data-i18n]").forEach((el) => AR_TEXT.set(el, el.textContent));
+  const AR_ARIA = new Map();
+  $$("[data-i18n-aria]").forEach((el) => AR_ARIA.set(el, el.getAttribute("aria-label")));
   const AR_PH = new Map();
   $$("[data-i18n-ph]").forEach((el) => AR_PH.set(el, el.getAttribute("placeholder")));
 
@@ -65,6 +68,7 @@
     const html = document.documentElement;
     html.lang = lang; html.dir = lang === "en" ? "ltr" : "rtl";
     $$("[data-i18n]").forEach((el) => { el.textContent = lang === "en" ? (EN[el.dataset.i18n] || AR_TEXT.get(el)) : AR_TEXT.get(el); });
+    $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", lang === "en" ? (EN[el.dataset.i18nAria] || AR_ARIA.get(el)) : AR_ARIA.get(el)));
     $$("[data-i18n-ph]").forEach((el) => el.setAttribute("placeholder", lang === "en" ? EN[el.dataset.i18nPh] : AR_PH.get(el)));
     const b = $("#langBtn"); b.textContent = lang === "en" ? "ع" : "EN"; b.setAttribute("aria-label", lang === "en" ? "العربية" : "English");
     document.title = lang === "en" ? "BAWADER | بوادر — A professional forum by the Accounting Club" : "بوادر | BAWADER — ملتقى مهني من نادي المحاسبة";
