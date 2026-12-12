@@ -86,9 +86,12 @@ exports.handler = async (event) => {
     const to = (Array.isArray(b.to) ? b.to : []).map(norm).filter((e) => EMAIL_RE.test(e)).slice(0, 5);
     if (!to.length) return json(400, { error: "invalid_email" });
     const text = String(b.text || "").slice(0, 2000), subject = String(b.subject || text).slice(0, 150);
-    const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#121638">${esc(text).replace(/\n/g, "<br>")}</div>`;
+    // plain: نفس شكل تذكيرات لوحة الموارد (إيميل عادي، الروابط قابلة للضغط)
+    const html = b.plain
+      ? `<div dir="rtl" style="text-align:right">${esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</div>`
+      : `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#121638">${esc(text).replace(/\n/g, "<br>")}</div>`;
     const results = [];
-    for (const e of to) results.push(Object.assign({ to: e }, await mailer.send({ to: e, subject, text, html })));
+    for (const e of to) results.push(Object.assign({ to: e }, await mailer.send({ to: e, subject, text, html, plain: !!b.plain, fromName: b.fromName ? String(b.fromName).slice(0, 60) : undefined })));
     return json(results.every((r) => r.ok) ? 200 : 502, { results });
   }
 
