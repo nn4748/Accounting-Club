@@ -30,7 +30,11 @@ function renderPersonal(cfg, r) {
   if (cfg.signature) bottom.push("", cfg.signature);
   const toHtml = (arr) => esc(arr.join("\n").replace(/\n{3,}/g, "\n\n").trim()).replace(cfg.noIcon ? new RegExp("(^|<br>|\\n)(" + url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?=\\n|$)") : /🔗 (\S+)/, cfg.noIcon ? (m, p, u) => `${p}<a href="${esc(cfg.regUrl)}">${u}</a>` : (m, u) => `🔗 <a href="${esc(cfg.regUrl)}">${u}</a>`).replace(/\n/g, "<br>");
   // الترتيب: التحية والنص، ثم البوستر، ثم التفاصيل ورابط التسجيل
-  const html = `<div dir="rtl" style="text-align:right">${toHtml(top)}${cfg.poster ? `<br><br><img src="cid:poster@club" alt="${esc(cfg.title || "")}" width="480" style="max-width:100%;height:auto"><br><br>` : "<br><br>"}${toHtml(bottom)}</div>`;
+  const img = `<img src="cid:poster@club" alt="${esc(cfg.title || "")}" width="480" style="max-width:100%;height:auto">`;
+  // posterLast: الصورة آخر شي تحت رابط الموقع
+  const html = cfg.poster && cfg.posterLast
+    ? `<div dir="rtl" style="text-align:right">${toHtml(top)}<br><br>${toHtml(bottom)}<br><br>${img}</div>`
+    : `<div dir="rtl" style="text-align:right">${toHtml(top)}${cfg.poster ? `<br><br>${img}<br><br>` : "<br><br>"}${toHtml(bottom)}</div>`;
   const text = (top.join("\n") + "\n\n" + bottom.join("\n")).replace(/\n{3,}/g, "\n\n").trim();
   const attachments = cfg.poster ? [{ filename: String(cfg.poster).split("/").pop() || "poster.jpg", path: cfg.poster, cid: "poster@club" }] : undefined;
   return { subject: cfg.subject || cfg.title || "دعوة من نادي المحاسبة", html, text, attachments, plain: true };
@@ -102,7 +106,7 @@ exports.handler = async (event) => {
 
   if (a === "config") {
     const cur = (await s.get("config", { type: "json" })) || {};
-    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel", "style", "signature", "fromName", "noIcon"];
+    const pick = ["title", "subject", "body", "poster", "regUrl", "button", "details", "greet", "closing", "regLabel", "style", "signature", "fromName", "noIcon", "posterLast"];
     pick.forEach((k) => { if (k in b) cur[k] = b[k]; });
     if (cur.regUrl && !/^https:\/\//.test(cur.regUrl)) return json(400, { error: "bad_url" });
     if (cur.poster && !/^https:\/\//.test(cur.poster)) return json(400, { error: "bad_poster" });
