@@ -89,8 +89,8 @@
           </div>
         </div>
         <div class="ac-field" data-f="competition">
-          <label class="quiz-label" for="competition">اسم المسابقة / الهاكثون<span class="ac-opt">(اختياري)</span></label>
-          <input id="competition" class="quiz-input" maxlength="120">
+          <label class="quiz-label" for="competition">اسم المسابقة / الهاكثون<span class="ac-req">*</span></label>
+          <input id="competition" class="quiz-input" maxlength="120" required>
         </div>
         <div class="ac-field" data-f="rank">
           <label class="quiz-label" for="rank">المراكز المحققة إن وجدت<span class="ac-req">*</span></label>
@@ -142,6 +142,7 @@
         if (d.college.trim().length < 2) e.college = "اكتب الكلية";
         if (!/^[12]\d{9}$/.test(d.nid)) e.nid = "السجل المدني ١٠ أرقام ويبدأ بـ ١ أو ٢";
         if (!d.place || !d.mode) e.type = "اختر داخلية أو خارجية، وفردية أو جماعية";
+        if (d.competition.length < 2) e.competition = "اكتب اسم المسابقة أو الهاكثون";
         if (!d.rank.trim()) e.rank = "اكتب المركز، أو «لا يوجد»";
         return e;
       }
