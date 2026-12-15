@@ -30,6 +30,7 @@ function validate(b) {
   if (!/^[12]\d{9}$/.test(r.nid)) err.nid = "السجل المدني ١٠ أرقام ويبدأ بـ ١ أو ٢";
   if (!PLACE.includes(r.place)) err.place = "اختر داخلية أو خارجية";
   if (!MODE.includes(r.mode)) err.mode = "اختر فردية أو جماعية";
+  if (r.competition.length < 2) err.competition = "اكتب اسم المسابقة أو الهاكثون";
   if (r.rank.length < 1) err.rank = "اكتب المركز، أو «لا يوجد»";
   return { r, err };
 }
