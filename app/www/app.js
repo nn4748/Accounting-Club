@@ -238,6 +238,9 @@
   // ملتقى بوادر: الموقع الرسمي الموحّد (نفس رابط موقع النادي)
   const bw = $("#bawaderCard");
   if (bw) bw.addEventListener("click", () => { tap(); openUrl(D.site + "/bawader/?src=app"); });
+  // توثيق المشاركات في المسابقات: صفحة الموقع
+  const ach = $("#achieveCard");
+  if (ach) ach.addEventListener("click", () => { tap(); openUrl(D.site + "/achievements"); });
   $("#homeVisits").innerHTML = D.visits.slice(0, 8).map((it, i) => thumb(it, "visits", i)).join("");
 
   document.addEventListener("click", (e) => {

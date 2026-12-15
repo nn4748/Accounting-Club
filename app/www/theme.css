@@ -434,3 +434,13 @@ body {
 .bw-card .bw-go{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:9px 16px;border-radius:12px;background:linear-gradient(135deg,#f2f4f8,#b9c1cf);color:#06102e;font-weight:800;font-size:14px}
 .bw-card .bw-go i{font-style:normal}
 .bw-card .bw-mark{position:absolute;inset-inline-end:-8px;bottom:-10px;width:118px;height:auto;opacity:.22;pointer-events:none}
+
+/* توثيق المشاركات في المسابقات */
+.ach-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;text-align:start;border:0;border-radius:22px;padding:20px;overflow:hidden;color:#fff;font:inherit;cursor:pointer;
+  background:radial-gradient(80% 120% at 0% 100%,rgba(108,207,246,.28),transparent 60%),linear-gradient(135deg,#000878,#10125c)}
+.ach-card::after{content:"";position:absolute;inset:0;background:url(assets/club-mark-white.webp) no-repeat left -30px bottom -40px/150px;opacity:.08;pointer-events:none}
+.ach-card>*{position:relative;z-index:1}
+.ach-tag{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:rgba(108,207,246,.18);border:1px solid rgba(108,207,246,.45)}
+.ach-title{font-size:19px;font-weight:800}
+.ach-sub{font-size:14px;line-height:1.8;color:rgba(255,255,255,.85)}
+.ach-go{margin-top:4px;display:inline-flex;align-items:center;gap:6px;background:#fff;color:#000878;font-weight:800;font-size:14px;padding:9px 16px;border-radius:999px}
