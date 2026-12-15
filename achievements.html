@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000878">
+  <title>حصر المشاركات في المسابقات والهاكثونات | نادي المحاسبة</title>
+  <meta name="description" content="وثّق مشاركتك في المسابقات المحلية والعالمية والهاكثونات مع نادي المحاسبة، عشان نحتفي فيك ونبرز إنجازك.">
+  <meta property="og:title" content="حصر المشاركات في المسابقات والهاكثونات | نادي المحاسبة">
+  <meta property="og:description" content="شاركت في مسابقة أو هاكثون؟ وثّق مشاركتك مع نادي المحاسبة 💙">
+  <meta property="og:image" content="https://accclubimamu.com/assets/visit-03.webp">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/polish.css">
+  <link rel="stylesheet" href="/css/quiz.css">
+  <style>
+    .ac-logo { width: 150px; height: auto; }
+    @media (max-width: 600px) { .ac-logo { width: 124px; } }
+    .ac-card { max-width: 620px; }
+    .ac-hash { display: inline-block; font-weight: 800; color: #000878; background: #eaf7fd; border: 1px solid #cdeefb; border-radius: 999px; padding: 4px 14px; font-size: 13px; margin-bottom: 12px; }
+    .ac-lead { color: #4a4e78; font-size: 15px; line-height: 1.9; margin: 0 0 22px; }
+    .ac-field { margin-bottom: 18px; }
+    .ac-field .quiz-input { margin-bottom: 0; }
+    .ac-req { color: #d43b3b; margin-inline-start: 2px; }
+    .ac-opt { color: #8a8fb5; font-weight: 400; font-size: 12.5px; margin-inline-start: 4px; }
+    .ac-hint { font-size: 12.5px; color: #6b6f99; margin: 6px 2px 0; line-height: 1.7; }
+    .ac-err { color: #d43b3b; font-size: 13px; font-weight: 700; margin: 6px 2px 0; }
+    .ac-field.bad .quiz-input, .ac-field.bad .ac-seg { border-color: #d43b3b; }
+    .ac-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: #f4f6fc; border: 1.5px solid #e3e7f6; border-radius: 14px; }
+    .ac-seg + .ac-seg { margin-top: 8px; }
+    .ac-seg label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 10px; cursor: pointer; font-weight: 700; color: #4a4e78; font-size: 15px; transition: background .2s, color .2s, box-shadow .2s; }
+    .ac-seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .ac-seg label:has(input:checked) { background: #000878; color: #fff; box-shadow: 0 6px 16px rgba(0, 8, 120, .22); }
+    .ac-seg label:has(input:focus-visible) { outline: 2px solid #6ccff6; outline-offset: 2px; }
+    .ac-hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ac-submit { width: 100%; min-height: 54px; margin-top: 6px; }
+    .ac-submit[disabled] { opacity: .55; cursor: progress; }
+    .ac-done { text-align: center; }
+    .ac-done-ic { font-size: 50px; margin-bottom: 6px; }
+    .ac-done .quiz-lead { text-align: center; }
+    .ac-privacy { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: #6b6f99; line-height: 1.7; background: #f7f8fd; border-radius: 12px; padding: 10px 12px; margin: 4px 0 14px; }
+    .ac-footer { position: relative; z-index: 1; text-align: center; color: rgba(255, 255, 255, .85); font-size: 12.5px; line-height: 1.8; padding: 4px 16px 28px; }
+    .ac-footer a { color: #fff; }
+  </style>
+</head>
+
+<body class="quiz-page">
+
+  <div class="quiz-bg" aria-hidden="true">
+    <span style="background-image:url('/assets/visit-03.webp')"></span>
+  </div>
+
+  <div class="top-bar">
+    <a href="/" aria-label="الصفحة الرئيسية"><img class="club-logo ac-logo" src="/assets/club-white.webp" alt="شعار نادي المحاسبة" width="714" height="252"></a>
+  </div>
+
+  <main class="quiz-wrap" aria-live="polite">
+
+    <section class="quiz-card ac-card" id="stepForm">
+      <span class="ac-hash">#أثرنا_واضح</span>
+      <h1 class="quiz-title">حصر المشاركات الطلابية في المسابقات والهاكثونات</h1>
+      <p class="ac-lead">يسعدنا في نادي المحاسبة حصر وتوثيق مشاركات طلابنا المميزين في المسابقات المحلية والعالمية والهاكثونات، وذلك لإبراز إنجازاتهم ودعمهم بشكل أفضل 💙<br>نأمل تعبئة البيانات بدقة.</p>
+
+      <form id="acForm" novalidate>
+        <div class="ac-field" data-f="name">
+          <label class="quiz-label" for="name">اسم الطالب الثلاثي<span class="ac-req">*</span></label>
+          <input id="name" class="quiz-input" autocomplete="name" maxlength="80" required>
+        </div>
+        <div class="ac-field" data-f="college">
+          <label class="quiz-label" for="college">الكلية<span class="ac-req">*</span></label>
+          <input id="college" class="quiz-input" maxlength="80" required placeholder="مثال: كلية الاقتصاد والعلوم الإدارية">
+        </div>
+        <div class="ac-field" data-f="nid">
+          <label class="quiz-label" for="nid">السجل المدني<span class="ac-req">*</span></label>
+          <input id="nid" class="quiz-input" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="off" required placeholder="1xxxxxxxxx">
+        </div>
+        <div class="ac-field" data-f="type">
+          <span class="quiz-label" id="typeLbl">نوع المشاركة<span class="ac-req">*</span></span>
+          <div class="ac-seg" role="radiogroup" aria-labelledby="typeLbl">
+            <label><input type="radio" name="place" value="داخلية">داخلية</label>
+            <label><input type="radio" name="place" value="خارجية">خارجية</label>
+          </div>
+          <div class="ac-seg" role="radiogroup" aria-labelledby="typeLbl">
+            <label><input type="radio" name="mode" value="فردية">فردية</label>
+            <label><input type="radio" name="mode" value="جماعية">جماعية</label>
+          </div>
+        </div>
+        <div class="ac-field" data-f="competition">
+          <label class="quiz-label" for="competition">اسم المسابقة / الهاكثون<span class="ac-opt">(اختياري)</span></label>
+          <input id="competition" class="quiz-input" maxlength="120">
+        </div>
+        <div class="ac-field" data-f="rank">
+          <label class="quiz-label" for="rank">المراكز المحققة إن وجدت<span class="ac-req">*</span></label>
+          <input id="rank" class="quiz-input" maxlength="160" required placeholder="مثال: المركز الأول، أو «لا يوجد»">
+        </div>
+        <input class="ac-hp" type="text" name="website" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="ac-privacy"><span aria-hidden="true">🔒</span><span>بياناتك تصل لنادي المحاسبة فقط، وتُستخدم لتوثيق المشاركات ودعمها.</span></p>
+        <p class="quiz-error" id="acError" role="alert" hidden></p>
+        <button type="submit" class="quiz-btn quiz-btn--primary ac-submit" id="acBtn">إرسال</button>
+      </form>
+    </section>
+
+    <section class="quiz-card ac-card ac-done" id="stepDone" hidden>
+      <div class="ac-done-ic">🏆</div>
+      <h1 class="quiz-title" id="doneTitle">تم توثيق مشاركتك</h1>
+      <p class="quiz-lead">وجودك بيننا إنجاز نفتخر فيه 💙</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" class="quiz-btn quiz-btn--primary" id="againBtn">إضافة مشاركة ثانية</button>
+        <a class="quiz-btn quiz-btn--ghost" href="/">الصفحة الرئيسية</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="ac-footer">نادي المحاسبة · جامعة الإمام محمد بن سعود الإسلامية</footer>
+
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const form = $("acForm"), btn = $("acBtn"), err = $("acError");
+      const AR = "٠١٢٣٤٥٦٧٨٩";
+      const toLatin = (s) => String(s || "").replace(/[٠-٩]/g, (d) => AR.indexOf(d));
+      const radio = (n) => { const x = form.querySelector(`input[name="${n}"]:checked`); return x ? x.value : ""; };
+
+      $("nid").addEventListener("input", (e) => { const v = toLatin(e.target.value).replace(/\D/g, "").slice(0, 10); if (v !== e.target.value) e.target.value = v; });
+      form.addEventListener("input", (e) => { const f = e.target.closest(".ac-field"); if (f) clearField(f); });
+      form.addEventListener("change", (e) => { const f = e.target.closest(".ac-field"); if (f) clearField(f); });
+
+      function clearField(f) { f.classList.remove("bad"); const m = f.querySelector(".ac-err"); if (m) m.remove(); }
+      function mark(key, msg) {
+        const f = form.querySelector(`.ac-field[data-f="${key}"]`); if (!f) return;
+        clearField(f); f.classList.add("bad");
+        const p = document.createElement("p"); p.className = "ac-err"; p.textContent = msg; f.appendChild(p);
+      }
+      function check(d) {
+        const e = {};
+        if (d.name.split(/\s+/).filter(Boolean).length < 3) e.name = "اكتب الاسم الثلاثي";
+        if (d.college.trim().length < 2) e.college = "اكتب الكلية";
+        if (!/^[12]\d{9}$/.test(d.nid)) e.nid = "السجل المدني ١٠ أرقام ويبدأ بـ ١ أو ٢";
+        if (!d.place || !d.mode) e.type = "اختر داخلية أو خارجية، وفردية أو جماعية";
+        if (!d.rank.trim()) e.rank = "اكتب المركز، أو «لا يوجد»";
+        return e;
+      }
+
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        err.hidden = true;
+        const d = { action: "submit", name: $("name").value.trim(), college: $("college").value.trim(), nid: toLatin($("nid").value).replace(/\D/g, ""), place: radio("place"), mode: radio("mode"), competition: $("competition").value.trim(), rank: $("rank").value.trim(), website: $("website").value };
+        form.querySelectorAll(".ac-field").forEach(clearField);
+        const e = check(d), keys = Object.keys(e);
+        if (keys.length) { keys.forEach((k) => mark(k, e[k])); const first = form.querySelector(".ac-field.bad input"); if (first) first.focus(); return; }
+        btn.disabled = true; btn.textContent = "جاري الإرسال…";
+        try {
+          const res = await fetch("/.netlify/functions/achievements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+          const out = await res.json().catch(() => ({}));
+          if (res.ok && out.ok) {
+            $("doneTitle").textContent = out.updated ? "تم تحديث مشاركتك" : `تم توثيق مشاركتك يا ${d.name.split(/\s+/)[0]}`;
+            $("stepForm").hidden = true; $("stepDone").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (out.fields) {
+            Object.keys(out.fields).forEach((k) => mark(k === "place" || k === "mode" ? "type" : k, out.fields[k]));
+          } else { throw new Error("x"); }
+        } catch (x) {
+          err.textContent = "صار خطأ في الإرسال، تأكد من الاتصال وحاول مرة ثانية."; err.hidden = false;
+        }
+        btn.disabled = false; btn.textContent = "إرسال";
+      });
+
+      $("againBtn").addEventListener("click", () => {
+        ["competition", "rank"].forEach((id) => { $(id).value = ""; });
+        form.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
+        $("stepDone").hidden = true; $("stepForm").hidden = false; $("competition").focus();
+      });
+    })();
+  </script>
+</body>
+
+</html>
