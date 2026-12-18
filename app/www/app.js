@@ -495,6 +495,8 @@
     const F = D.contactForm;
     const body = new URLSearchParams();
     body.set(F.name, name); body.set(F.email, email); body.set(F.purpose, purpose); body.set(F.details, details);
+    // توجيه الرسالة لإيميل الإدارة المختصة
+    fetch(D.site + "/.netlify/functions/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, purpose, details, source: "app" }) }).catch(() => {});
     try {
       await fetch(`https://docs.google.com/forms/d/e/${F.id}/formResponse`, {
         method: "POST", mode: "no-cors",
