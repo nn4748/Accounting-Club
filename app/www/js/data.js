@@ -20,7 +20,7 @@ window.CLUB = {
     purpose: "entry.878429823",
     details: "entry.1203723991",
   },
-  email: "accclub.imamu@gmail.com",
+  email: "official@accclubimamu.com",
   socials: [
     { key: "x", label: "إكس", handle: "@acc_imam", url: "https://twitter.com/acc_imam" },
     { key: "tiktok", label: "تيك توك", handle: "@acc_imam", url: "https://www.tiktok.com/@acc_imam" },

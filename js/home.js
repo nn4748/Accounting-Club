@@ -580,6 +580,19 @@ if (contactForm) {
         body.set(CONTACT_FORM_ENTRY.purpose, document.getElementById('contactPurpose').value);
         body.set(CONTACT_FORM_ENTRY.details, document.getElementById('contactDetails').value.trim());
 
+        // توجيه الرسالة لإيميل الإدارة المختصة (ما يوقف الإرسال لو تعطل)
+        fetch('/.netlify/functions/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: document.getElementById('contactName').value.trim(),
+                email: document.getElementById('contactEmail').value.trim(),
+                purpose: document.getElementById('contactPurpose').value,
+                details: document.getElementById('contactDetails').value.trim(),
+                source: 'site'
+            })
+        }).catch(() => {});
+
         fetch(`https://docs.google.com/forms/d/e/${CONTACT_GOOGLE_FORM_ID}/formResponse`, {
             method: 'POST',
             mode: 'no-cors',
